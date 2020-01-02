@@ -262,13 +262,13 @@ Note 1:  If checked, logical test includes a "not" statement to reverse the resu
 
 Examples of the four possible combinations of "not" and "equals/notEquals" for a single wildcard alias:
 
-`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>}`
+`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>"}`
 
-`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>}`
+`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>"}`
 
-`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>}`
+`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>"}`
 
-`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>}`
+`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>"}`
 
 The following table makes it easier to figure out how to construct conditional logic based on desired outcomes when none, some, or all elements of an array match a reference value:
 

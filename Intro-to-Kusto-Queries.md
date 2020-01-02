@@ -1,0 +1,941 @@
+# Table of Contents
+1. Introduction
+2. Tabular Expression Statements
+3. Common Data Transformation Operators
+4. Scalar Operators
+5. Advanced Expressions - Tabular and Setup
+6. Appendix - Data Types
+7. Appendix - Example Queries
+
+# Introduction
+Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).
+
+This may then be followed by data transformation operators that are bound together with the pipe (|) delimiter to filter, combine, sort, summarize, calculate, or otherwise manipulate the data found by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
+
+More advanced queries may begin with one or more "let" statements to assign values or queries to variable names (e.g. `let TimeFrame = ago(1d); AzureActivity | where TimeGenerated >= TimeFrame`).  More information on these is found later in this document.
+
+## Additional Information
+Note:  Kusto queries are case-sensitive by default.  References to tables will fail if capitalization does not match.
+
+Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus: `//`
+
+## KQL Best Practices
+
+### Do
+- Use datetime filters first.  Log Analytics is optimized to filter by datetime values.
+- Use other filters that remove the majority of the data second.
+- Use filters as early as possible, especially before using the "extend" operator.
+- Where appropriate, show preference for "has" operators over "contains" operators, as they are more performant.
+  -  Example:  `Perf | where * hasprefix "Bytes"`)
+- Look in specific columns rather than using wildcards (*).
+  - Example: `Perf | where CounterName hasprefix "Bytes"`
+- When using join, make the table with fewer rows come first (the left table).
+  - So if Table1 has 1,000 records over the past hour, and Table2 has 8,000 records over the same timeframe, then Table1 should be the first (left) table
+- When using join, first project only the needed columns from both sides.
+- When extracting fields from dynamic objects across millions of rows, use materialize to reduce the impact of column extraction.
+
+### Don't
+- Do not run queries for the first time without limiting the results using a limit or count at the end.
+- If you are applying conversions (todynamic, tostring, etc.) to billions of records, reshape your query to reduce the data fed into the conversion.
+- Don't use `tolower(ColumnName) == "lowercasestring"` to do case insensitive comparisons.  Instead use `ColumnName =~ "lowercasestring"`
+- Don't filter on a calculated column, if you can filter on a table column
+
+## Commonly-Used Tables
+- `Perf` - Performance Counters
+- `AzureActivity` - Azure Activity logs
+- `Heartbeat` - VM Client Health
+- `SecurityEvent` - Windows Security Logs
+
+# Tabular Expression Statements
+Queries typically begin with data from one or more existing tables.  There are three primary ways to reference data from these tables:  via the table name, by referencing a table in another workspace, and/or searching across multiple tables.
+<hr>
+
+## `TableName` – Retrieves the contents of a specific table from within the current workspace
+Retrieve the contents of the "Event" table:
+`Event`
+<hr>
+
+## `search` - Finds values across one or more tables.
+
+Search in a specific table:
+
+```
+search in (Event) "error" and ("register" or "marshal*")
+| take 100
+```
+
+Search all tables and summarize by which tables the results are found in:
+
+```
+search "error"
+| summarize count() by $table //count() is optional
+```
+
+Search for a specific value in any column of the "Event" table:
+
+```
+Event
+| search "searchString"
+```
+
+<hr>
+
+## `workspace('WorkspaceName').TableName` - Retrieves the contents of a table from another workspace
+- This may be used when the data needed by a single query exists in more than one workspace.
+- An example of when and how to use this is provided later in this document.
+<hr>
+
+# Common Data Transformation Operators
+The following commands are very commonly used and will make up the majority of the commands you need to know in order to effectively perform Log Analytics and Application Insights queries using Kusto.
+
+## `where` - Filters rows (records) based on the values found in each row's columns
+- Filters should be defined as early in a query as possible.
+- A DateTime filter should be the first of these, as Azure is optimized to filter by DateTime.
+- Where possible, you should filter on table columns and not on calculated columns, to improve performance.
+### Example 1
+Returns records from the SecurityEvent table within the past week, but only ones where the value of the property "Level" is 8 and where the value of property "EventID" is 4672:
+```
+SecurityEvent
+| where TimeGenerated >= ago(7d)
+| where Level == 8 and EventID == 4672
+```
+### Example 2
+Accomplishes the same thing as the previous example, but by using separate "where" commands rather than the "and" operator:
+```
+SecurityEvent
+| where TimeGenerated >= ago(7d)
+| where Level == 8
+| where EventID == 4672
+```
+<hr>
+
+## `project` and `project-away` - Filters columns by column name
+- One of these two operators should be used as early in the query, after your filters, as possible in order to restrict the number of columns (and therefore data) you're having to subsequently process.
+- The project operator defines which columns you want to keep, whereas the project-away operator defines which columns you want to remove.  You should use whichever one requires the shortest list.
+- In more complex queries, you may to use one or both of these operators more than once, in instances where a column is needed early in the query, but not required later in the query.
+
+### Example 1
+**Input Table**
+
+|TimeGenerated|CounterName|CounterValue|Computer|Category|SubCategory|Id|Message|
+|----|----|----|----|----|----|----|----|
+|2019-01-01 12:00:00.000|CPU|47|VM01|Performance|Processor|7427168724738|null|
+|2019-01-01 12:01:00.000|CPU|28|VM01|Performance|Processor|9327423943874|null|
+
+**Query**
+
+```
+tableName
+| project-away Category, SubCategory
+```
+
+**Output Table**
+
+|TimeGenerated|CounterName|CounterValue|Computer|Id|Message|
+|----|----|----|----|----|----|
+|2019-01-01 12:00:00.000|CPU|47|VM01|7427168724738|null|
+|2019-01-01 12:01:00.000|CPU|28|VM01|9327423943874|null|
+
+### Example 2
+**Input Table**
+
+|TimeGenerated|CounterName|CounterValue|Computer|Category|SubCategory|Id|Message|
+|----|----|----|----|----|----|----|----|
+|2019-01-01 12:00:00.000|CPU|47|VM01|Performance|Processor|7427168724738|null|
+|2019-01-01 12:01:00.000|CPU|28|VM01|Performance|Processor|9327423943874|null|
+
+**Query**
+
+```
+tableName
+| project TimeGenerated, CounterValue
+```
+
+**Output Table**
+
+|TimeGenerated|CounterValue|
+|----|----|
+|2019-01-01 12:00:00.000|47|
+|2019-01-01 12:01:00.000|28|
+
+## `distinct` - Generates a list of de-duplicated (de-duped) values
+- From the source data, this command outputs a new table containing only one row for each unique combination of values found based on the column names specified.
+- The more distinct (unique) combinations there are, the longer the query will take to run.  So specifying more columns increases the query run time.
+### Example
+**Description**
+
+From the Event table, generate a list of each unique combination of Computer and EventLevelName, then return only 4 of those at random:
+
+**Query**
+```
+Event
+| distinct Computer, EventLevelName
+| take 4
+```
+
+**Example Output**
+
+|Computer|EventLevelName|
+|:---|:---|
+|TestVM1.orgname.local|Warning|
+|SomeOtherVM.orgname.local|Information|
+|aNewVM.orgname.local|Warning|
+|SupportVM.orgname.local|Warning|
+
+## `top` - Returns the top rows based on the values found within a column
+- Though this is a form of filter, you may want to run other filters first because the "top" operator has to first sort all of the records fed into it before it filters them down.
+### Example
+**Description**
+
+Returns the top 20 rows based on sorting on the TimeGenerated column descending (from most recent to least).  Therefore, this example query would return the 20 most recent entries.
+
+**Query**
+```
+TableName
+| top 20 by TimeGenerated desc
+```
+
+## `extend` - Extends the output to include a new column (property) and assigns it a friendly name
+
+### Example
+Here we take the top 4 records by time generated from the SecurityEvent table and we create a new "EventCode" column and use the substring function to get part of the Activity property from each:
+```
+SecurityEvent
+| top 4 by TimeGenerated
+| extend EventCode=substring(Activity, 0, 4)
+| project TimeGenerated, EventCode, Account, AccountType, Computer
+```
+**Example Output**
+
+|TimeGenerated [Local Time]|EventCode|Account|AccountType|Computer|
+|:---|:---|:---|:---|:---|
+|12/3/2019, 1:19:29.007 PM|4688|ORGNAME\DC3$|Machine|DC3.orgname.local|
+|12/3/2019, 1:19:29.007 PM|8002|NT AUTHORITY\SYSTEM|User|DC3.orgname.local|
+|12/3/2019, 1:19:29.027 PM|8002|NT AUTHORITY\SYSTEM|User|DC3.orgname.local|
+|12/3/2019, 1:19:29.027 PM|4688|ORGNAME\DC3$|Machine|DC3.orgname.local|
+
+<hr>
+
+## `take` - Limits the number of records returned, chosen <u>at random</u>
+- The take operator should be used the first time you run a new query:
+  - To limit the possible results
+  - To confirm your query works correctly
+  - To limit the amount of data that needs to be handled
+### Example
+Search all rows in the Event table for values that end with ".com", but return only 100 of them, chosen at random:
+```
+search in (Event) "*.com"
+| take 100
+```
+<hr>
+
+## `sort` - Sorts the output
+- Sorting is performed based on the values found in one or more columns.
+### Example
+Returns records from the Event table and sorts the output by the time they were generated, in descending order (i.e. starting with the most recent), and placing those without a "TimeGenerated" value last:
+```
+Event
+| sort by TimeGenerated desc nulls last
+```
+<hr>
+
+## `summarize` - Summarizes the returned records
+- Summarizes based on the values found in one or more columns.
+
+### Example 1
+**Description**
+
+Summarize the AzureActivity table by providing the maximum (latest/most recent) value for TimeGenerated for each value of OperationName.  In other words, this returns the last date and time that each operation type (by name) occurred in the source data.
+
+**Query**
+```
+AzureActivity
+| summarize max(TimeGenerated) by OperationName
+```
+**Example Output**
+
+|OperationName|max_TimeGenerated [Local Time]|
+|:---|:---|
+|Microsoft.Automation/automationAccounts/variables/write|12/2/2019, 12:12:38.972 PM|
+|Microsoft.Compute/register/action|12/2/2019, 12:42:58.311 PM|
+|Microsoft.Network/register/action|12/2/2019, 12:42:59.987 PM|
+|Microsoft.Storage/register/action|12/2/2019, 12:43:01.673 PM|
+|Microsoft.Compute/snapshots/beginGetAccess/action|12/2/2019, 12:49:48.578 PM|
+
+### Example 2
+**Description**
+
+Filter the Perf table by the values in three different columns, and then summarize by the average of the values found in the CounterValue column, as grouped into 1-hour-long periods based on the time they were generated. (e.g. 6 to 6:59 am, 7 to 7:59 am, etc.)
+
+**Query**
+```
+Perf
+| where TimeGenerated > ago(7d)
+| where Computer == "VMName"
+| where CounterName == "CounterName"
+| summarize avg(CounterValue) by bin(TimeGenerated, 1h)
+```
+**Example Output**
+
+|TimeGenerated [Local Time]|avg_CounterValue|
+|:---|:---|
+|12/3/2019, 10:00:00.000 AM|6,167.449|
+|12/3/2019, 11:00:00.000 AM|6,274.258|
+|12/3/2019, 12:00:00.000 PM|6,388.503|
+|12/3/2019, 1:00:00.000 PM|6,243.208|<hr>
+
+## `render` - Formats the output as a chart
+- Types include barchart, piechart, timechart, areachart, and scatterchart
+
+### Example 1
+Takes data from the Perf table, filters by the values in two columns, summarizes the output by the average of the values in the CounterValue column for each 1-minute grouping of times found in the TimeGenerated column (renaming the resulting column "AggregatedValue"), and renders a time chart:
+```
+Perf
+| where ( CounterName == "% Processor Time" ) and ( InstanceName == "_Total" )
+| summarize AggregatedValue = avg(CounterValue) by bin(TimeGenerated, 1m), Computer
+| render timechart
+```
+<hr>
+
+## `count` - Returns a raw count of found records.
+
+### Example
+**Description**
+Returns all rows in the Event table that contain "win" in the value of any columns, then returns a count of rows (records) found.
+**Query**
+```
+search in (Event) "win" | count
+```
+**Example Output**
+
+|Count|
+|:---|
+|69,113|
+<hr>
+
+# Scalar Operators
+## DateTime and TimeSpan Operators
+### **now()** - Returns the current datetime
+Example:  `AzureActivity | where ExpirationTime < now()`
+- Returns all rows where the ExpirationTime has already passed.
+### **ago()** - Returns a datetime in the past or future relative to now
+Example:  `AzureActivity | where TimeGenerated >= ago(7d)`
+- Returns all rows where TimeGenerated is greater than or equal to (equal to or after) 1 week before "now".
+### **between** - Specifies a range of datetimes
+Example:  `AzureActivity | where TimeGenerated between (ago(7d) .. ago(2d))`
+- Returns all rows where TimeGenerated is between 7 and 2 days ago.
+### **startof...**
+Example:  `AzureActivity | where TimeGenerated >= startofday(now())`
+- Returns all records that were generated today.
+### **endof...**
+Example:  `AzureActivity | where TimeGenerated > endofday(datetime(2020-01-01))`
+- Returns all records that were generated after the end of the day on January 1, 2020.
+### **datetime, timespan, and numeric values**
+Example:  `AzureActivity | project TimeGenerated`
+- Returns the TimeGenerated column, which contains values of type <u>datetime</u>.
+
+Example:  `AzureActivity | extend HowLongAgo = (now() - TimeGenerated)`
+- Adds a column with a <u>timespan</u> value of how long ago an event was generated.
+
+Example:  `AzureActivity | extend HowLongAgoInHours = ((now() - TimeGenerated)/1h)`
+- Adds a column with a numeric (real) value of how long ago an event was generated, in number of hours.
+
+### **format_datetime** and **format_timespan**
+Example:  `AzureActivity | extend ReadableTime=format_datetime(TimeGenerated, "y-M-d")`
+- Adds a new column named "ReadableTime" that displays the same value as is found in the Time Generated column, but formatted to show only the year, month, and day separated by hyphens.  
+#### Example
+
+**Description**
+Filters by only rows where TimeGenerated is between 7 and 2 days ago.  Then adds a column "TimeSince" of type timespan that has to total amount of time between the TimeGenerated and now.  Then adds another column "TimeGen" of type string that's formatted in an HH:mm:ss format to display the value from the TimeSince column.
+
+**Query**
+
+```
+AzureActivity
+| where TimeGenerated between (ago(7d) .. ago(2d))
+| extend TimeSince = (now() - TimeGenerated)
+| extend TimeGen = format_timespan(TimeSince, "HH:mm:ss")
+| project TimeGenerated, TimeSince, TimeGen
+| take 2
+```
+
+**Example Output**
+
+|TimeGenerated|TimeSince|TimeGen|
+|:---|:---|:---|
+|11/30/2019, 10:42:16.466 PM|2.17:31:09.7227137|17:31:09|
+|11/30/2019, 10:42:16.146 PM|2.17:31:10.0427137|17:31:10|
+
+The list of available characters to set the format is as follows:
+
+|Character|Data Displayed|
+|:---|:---|
+|d|Day, 1 to 31|
+|dd|Day, 01 to 31|
+|M|Month, 1 to 12|
+|MM|Month, 01 to 12|
+|y|Year, 0 to 9999|
+|yy|Year, 00 to 9999|
+|yyyy|Year, 0000 to 9999|
+|h|Hour, 1 to 12|
+|hh|Hour, 01 to 12|
+|H|Hour, 1 to 23|
+|HH|Hour, 01 to 23|
+|m|Minute, 0 to 59|
+|mm|Minute, 00 to 59|
+|s|Second, 0 to 59|
+|ss|Second, 00 to 59|
+|tt|am/pm|
+|f|subseconds, always displays at least a 0|
+|F|subseconds, only displays if there's a value|
+|ffff|subseconds to four digits|
+|MM/dd/yyyy hh:mm:ss tt|05/22/2019 03:45:00 AM|
+|MM/dd/yyyy HH:mm:ss| 05/22/2019 23:45:00|
+|HH:mm:ss.ffff|21:35:00.0000|
+|/ - : , . _ [ ] and space|Allowable separators|
+
+### **datetime_part**
+Example:  `TableName | project CounterName, CounterValue, Year=datetime_part("year", TimeGenerated)`
+- Returns part of a datetime, such as a year, as a numeric value.
+- Valid values for the first argument are:
+  - year
+  - quarter
+  - month
+  - weekOfYear
+  - day
+  - dayOfYear
+  - hour
+  - minute
+  - second
+  - millisecond
+  - microsecond
+  - nanosecond
+
+## String Operators
+### **extract** - Extract part of a string based on a regex match
+Example:
+```
+AADAuditLogs_CL
+| where TimeGenerated >= ago(365d)
+| extend FinalName=extract('displayName=([-a-zA-Z0-9]+);', 1, initiatedBy_app_s)
+| where FinalName endswith "Fairfax"
+| project TimeGenerated, activityDateTime_t, activityDisplayName_s, FinalName
+| sort by TimeGenerated desc
+```
+- Creates a new column named "FinalName", and sets its value to whatever is matched in the part of the RegEx argument that's contained within the parenthesis.  In this example all letters, numbers, and hyphens between "displayName" and ";"
+
+**Example Output**
+
+|TimeGenerated [Local Time]|activityDateTime_t [Local Time]|activityDisplayName_s|FinalName|
+|:---|:---|:---|:---|
+|11/30/2019, 10:42:16.466 PM|11/30/2019, 9:41:11.462 PM|Remove eligible member from role|MS-PIM-Fairfax|
+|11/30/2019, 10:42:16.146 PM|11/30/2019, 9:41:12.119 PM|Add member to role|MS-PIM-Fairfax|
+
+### **parse** - Parses a string into separate strings in new columns
+
+Example:
+```
+TableName
+| parse PropertyName with "Event code: " myEventCode " Event message: " myEventMessage
+| project myEventCode, myEventMessage
+```
+
+- Creates two new columns, "myEventCode" and "myEventMessage" and sets their values to the text found after "Event code: " and after " Event message: " respectively, as obtained from the PropertyName column.
+
+**Example Output**
+
+|PropertyName|myEventCode|myEventMessage|
+|:---|:---|:---|
+|Event code: 2789 Event message: File not found|2789|File not found|
+
+### **todynamic()** / **parse_json()** / **toobject()**
+
+Example:
+```
+AzureActivity
+| take 5
+| extend ExtProps=todynamic(Authorization)
+| project ExtProps['action'], ExtProps['scope']
+```
+
+- Allows you to access key:value pairs stored in string-formatted JSON.
+
+### **split**
+
+Example:  `TableName | SplitOutput = split(Path, "\\")`
+- Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
+- In the above example a double reverse solidus (backslash) is used because it is a control character and must be escaped with a second reverse solidus.  With regular non-control characters, this is not required:
+
+Example:  `TableName | SplitOutput = split(URI, ".")`
+
+### Miscellaneous String Operators
+Examples:
+
+|Example Query|Description|
+|:---|:---|
+|`TableName | where PropertyName contains "CPU"` |Returns true when the value in the PropertyName column contains the string "CPU" in either upper or lower case|
+|`TableName | where PropertyName_cs contains "CPU"` |Returns true when the value in the PropertyName column contains the string "CPU" upper case only.  The _cs makes this logic case-sensitive.|
+|`TableName | where PropertyName !contains "CPU"` |Returns true when the value in the PropertyName column <u>doesn't</u> contain the string "CPU" in either upper or lower case|
+|`TableName | where PropertyName has "CPU"` |Returns true when the value in the PropertyName column contains the string "CPU" in either upper or lower case.  However, the "has" command has better performance than "contains".|
+|`TableName | where PropertyName hasprefix "CPU"` |Returns true when the value in the PropertyName column starts with the string "CPU" in either upper or lower case|
+|`TableName | where PropertyName in ("CPU", "Disk")` |Returns true when the value in the PropertyName column contains the string "CPU" or the string "Disk" in either upper or lower case|
+|`TableName | where PropertyName !in ("CPU", "Disk")` |Returns true when the value in the PropertyName column doesn't the string "CPU" or the string "Disk" in either upper or lower case|
+
+**Full List of Comparison Operators**
+
+|Operator|Description|Case-Sensitive?|Example (yields true)|
+|:---|:---|:---|:---|
+|==|Equals|Yes|"aBc" == "aBc"|
+|!=|Not equals|Yes|"abc" != "ABC"|
+|=~|Equals|No|"abc" =~ "ABC"|
+|!~|Not equals|No|"aBc" !~ "xyz"|
+|has|Right-hand-side (RHS) is a whole term in left-hand-side (LHS)|No|"North America" has "america"|
+|!has|RHS is not a full term in LHS|No|"North America" !has "amer"|
+|has_cs|Right-hand-side (RHS) is a whole term in left-hand-side (LHS)|Yes|"North America" has_cs "America"|
+|!has_cs|RHS is not a full term in LHS|Yes|"North America" !has_cs "amer"|
+|hasprefix|RHS is a term prefix in LHS|No|"North America" hasprefix "ame"|
+|!hasprefix|RHS is not a term prefix in LHS|No|"North America" !hasprefix "mer"|
+|hasprefix_cs|RHS is a term prefix in LHS|Yes|"North America" hasprefix_cs "Ame"|
+|!hasprefix_cs|RHS is not a term prefix in LHS|Yes|"North America" !hasprefix_cs "CA"|
+|hassuffix|RHS is a term suffix in LHS|No|"North America" hassuffix "ica"|
+|!hassuffix|RHS is not a term suffix in LHS|No|"North America" !hassuffix "americ"|
+|hassuffix_cs|RHS is a term suffix in LHS|Yes|"North America" hassuffix_cs "ica"|
+|!hassuffix_cs|RHS is not a term suffix in LHS|Yes|"North America" !hassuffix_cs "icA"|
+|contains|RHS occurs as a subsequence of LHS|No|"FabriKam" contains "BRik"|
+|!contains|RHS does not occur in LHS|No|"Fabrikam" !contains "xyz"|
+|contains_cs|RHS occurs as a subsequence of LHS|Yes|"FabriKam" contains_cs "Kam"|
+|!contains_cs|RHS does not occur in LHS|Yes|"Fabrikam" !contains_cs "Kam"|
+|startswith|RHS is an initial subsequence of LHS|No|"Fabrikam" startswith "fab"|
+|!startswith|RHS is not an initial subsequence of LHS|No|"Fabrikam" !startswith "kam"|
+|startswith_cs|RHS is an initial subsequence of LHS|Yes|"Fabrikam" startswith_cs "Fab"|
+|!startswith_cs|RHS is not an initial subsequence of LHS|Yes|"Fabrikam" !startswith_cs "fab"|
+|endswith|RHS is a closing subsequence of LHS|No|"Fabrikam" endswith "Kam"|
+|!endswith|RHS is not a closing subsequence of LHS|No|"Fabrikam" !endswith "brik"|
+|endswith_cs|RHS is a closing subsequence of LHS|Yes|"Fabrikam" endswith "Kam"|
+|!endswith_cs|RHS is not a closing subsequence of LHS|Yes|"Fabrikam" !endswith "brik"|
+|matches regex|LHS contains a match for RHS|Yes|"Fabrikam" matches regex "b.*k"|
+|in|Equals to one of the elements|Yes|"abc" in ("123", "345", "abc")|
+|!in|Not equals to any of the elements|Yes|"bca" !in ("123", "345", "abc")|
+|in~|Equals to one of the elements|No|"abc" in~ ("123", "345", "ABC")|
+|!in~|Not equals to any of the elements|No|"bca" !in~ ("123", "345", "ABC")|
+|has_any|Same as has but works on any of the elements|No|"North America" has_any("south", "north")|
+
+Note:  LHS and RHS refer to "left-hand side" and "right-hand side", respectively.
+
+### **strcat**
+Example:  `TableName | extend CombinedString = strcat(Device, " - ", CounterName, " - ", CounterValue)`
+- Creates a new column named "CombinedString" that includes the values from three existing columns, separated by spaces and hyphens.
+
+**Example Output**
+
+|Device|CounterName|CounterValue|CombinedString|
+|:---|:---|:---|:---|
+|myVM1|CPU %|57|myVM1 - CPU % - 57|
+|myVM2|CPU %|38|myVM2 - CPU % - 38|
+
+## Other
+
+### **sort** - Sort by a column's values
+Example:  `AzureActivity | project SubscriptionId, TimeGenerated | sort by SubscriptionId, TimeGenerated`
+- Sorts the rows of the output table based on the values found in one or more columns.  When multiple columns are specified, the highest priority is the one to the left, and the lowest to the right.
+
+**Example Output**
+
+|TimeGenerated|SubscriptionId|
+|:---|:---|
+|11/30/2019, 10:42:16.466 PM|a1234567-8901-234b-56c7-d89e0f12a345|
+|11/31/2019, 7:15:28.546 PM|a1234567-8901-234b-56c7-d89e0f12a345|
+|11/30/2019, 10:42:16.466 PM|b2345678-9012-345c-67d8-e90f1a23b456|
+
+### **iif**
+Example:  `TableName | where CounterName == "% Free Space" | extend FreeState = iif( CounterValue < 50, "You have issues!", "You're good to go." )`
+- Returns one value if a statement evaluates "true" and a different value if it evaluates "false".  Same as the if/then/else statement in other languages.
+- Output needs to be of the same type (datetime, numeric, string) in both cases.
+
+### **case**
+Example:  `TableName | extend FreeLevel = case( CounterValue < 10, "Critical", CounterValue < 30, "Caution", CounterValue < 50, "Informational", "All is okay." )`
+- Returns a value based on multiple evaluation statements, based on the first true statement encountered.  Same as the Select Case command from other languages.
+- Output needs to be of the same type (datetime, numeric, string) in all cases.
+
+### **isempty** and **isnull**
+Example:  `TableName | where isempty( InstanceName ) | count`
+- Returns "true" if a value is empty or null, respectively.
+
+### **print**
+Examples:
+
+`print now()`
+
+`print 13*3`
+
+`print "Message"`
+
+`print OutputColumn=21/3`
+
+- Returns exactly what's specified.  Usually used for constructing and troubleshooting queries.
+
+# Advanced Expressions - Tabular and Setup
+
+## `let`
+
+Examples:
+
+`let maximumValue = 500;`
+
+`let subQuery = AzureActivity | where TimeGenerated >= ago(1h);`
+
+- Defines a variable and its value.
+- Each `let` command must be followed by a semi-colon.
+- The value can itself be another query.  If running the same sub-query multiple times in your overall query, use the `materialize` command:
+
+`let subQuery = materialize(AzureActivity | where TimeGenerated >= ago(1h);)`
+
+## `Datatable`
+
+Example:
+
+```
+let MyLookupTable = (IntCol:int, DateTimeCol:datetime, StringCol:string) [
+    1, datetime(2020-01-01), 'Month 1',
+    2, datetime(2020-02-01), 'Month 2'
+];
+```
+
+- Useful for testing, lookup tables, and other purposes.  One example as a lookup table would be to convert GUIDs to human-readable names.
+
+## `join`
+
+- Merges the rows and columns from two tables.  How this is accomplished depends on the type of join (default for Log Analytics is `innerunique`).
+- Example when the join column has the same name in both tables:
+
+`AzureActivity | join (Perf) on TimeGenerated`
+
+- Example when the join column has a different name in both tables, the initial table is called `$left` and the second table is called `$right`:
+
+`LeftTable | join (RightTable) on $left.TimeGenerated == $right.EventTime`
+
+- Can also be used to combine tables from multiple workspaces, for example:
+
+```
+let RightTable = workspace('OtherWorkspaceName').TableName;
+LeftTable | join (RightTable) on TimeGenerated
+```
+
+### Join Types
+- To see the effect of each of these, run the following query and try changing the type to see what output is generated based on the provided input tables:
+
+```
+let a = datatable(Col1:int, Col2:string, Col3:datetime)[
+  10,"Breakfast",datetime(2019-01-01),
+  20,"Lunch",datetime(2019-11-01),
+  10,"Snack",datetime(2018-04-01)
+];
+let b = datatable(Col1:int, Col2:string)[
+  10,"Breakfast",
+  30,"Dinner",
+  10,"Snack"
+];
+a | join kind=inner (b) on Col1
+```
+
+**Base types**
+- inner - Matches only
+- outer - Matches and non-matches
+- anti - Non-matches only
+- semi - Return one side only
+
+|Join Type|Effect|
+|:---|:---|
+|`innerunique`<br>(Log Analytics default)|Left rows are de-duplicated at random based on the "on" key (Col1 in the example above).  That randomly-chosen row on the left is then combined with each matching instance on the right.  The example above would generate two rows--One of the rows from the left table with a 10 in the Col1 column, chosen at random, combined with each of its matches from the right table (1 * 2 = 2).|
+|`inner`<br>(SQL default)|There will be a row in the output for <u>every</u> matching row on left and right.  The example above would generate four output rows--Each of the two rows from the left table with a 10 in its Col1 column, combined with each of the two rows from the right table that they match (2 * 2 = 4).|
+|`fullouter`|Same as inner, but also returns rows on the left and on the right that don't have matches on the opposite side.  The example above would generate six output rows--the four that an inner join would return, plus the left row with 20 in Col1 and the right row with 30 in Col1.<br>**Least performant, as maxium number of rows are returned.**|
+|`leftouter`|Same as fullouter, except non-matching rows from the right side are not returned.  So each matching combination of left and right is returned, plus each non-matching row from the left is returned.  The example above would generate five output rows--the same four that inner would return, plus the row from the left table with 20 in Col1.|
+|`leftanti` or<br>`leftantisemi`|Only returns rows from the left table that **do not** have a match on the right.<br>Useful for finding missing data.  The example above would return only the row with 20 in Col1, because it's in the left table and it doesn't match anything on the right.|
+|`leftsemi`|Returns rows who have a match on both sides, but only includes the columns from the left side.<br>Useful for ensuring the data exists in both tables, but you only want the info from one of them.|
+|`rightouter`|Reverse of leftouter.|
+|`rightanti` or<br>`rightantisemi`|Reverse of leftanti.|
+|`rightsemi`|Reverse of leftsemi.|
+
+## `union`
+
+Example: `LeftTable | union RightTable`
+
+- Like `join`, this expression joins two tables together.  But instead of combining rows, `union` outputs a single row for each input row from each table.
+- Kinds are `inner` and `outer`:
+
+|Kind|Description|
+|:---|:---|
+|`inner`|Only columns common to both tables are returned.|
+|`outer`|All columns are returned.  For each row, any columns not present in the source table for that row will have their value set to `null`.|
+
+Other Examples:
+
+- Adds a column "SourceTable" and provides the name of the source table for each row:
+
+`LeftTable | union withsource="SourceTable" RightTable`
+
+- Combines all records from the left table with filtered records from the right table:
+
+`LeftTable | union kind=outer (RightTable | where TimeGenerated >= ago(7d) )`
+
+- Combines three tables, two of which are first filtered:
+
+`union withsource="SourceTable" ( Table1 | where TimeGenerated >= ago(30d)), Table2, (Table3 | where TimeGenerated >= ago(7d))`
+
+- You can use the following example to see the difference between `inner` and `outer` types:
+
+```
+let a = datatable(Col1:int, Col2:string, Col3:datetime)[
+  10,"Breakfast",datetime(2019-01-01),
+  20,"Lunch",datetime(2019-11-01),
+  10,"Snack",datetime(2018-04-01)
+];
+let b = datatable(Col1:int, Col2:string)[
+  10,"Breakfast",
+  30,"Dinner",
+  10,"Snack"
+];
+a | union kind=outer b
+```
+
+## `materialize`
+
+Example:
+
+```
+let MyTable = materialize( AzureActivity | where TimeGenerated >= ago(7d) );
+MyTable
+| sort by TimeGenerated asc nulls last
+| project Caller, TimeGenerated, OperationName, ActivityStatus
+```
+
+- Takes a snapshot of a table (pre- or post-query) and doesn't allow the contents to change for the duration of subsequent queries.
+- Prevents data from changing results while queries are running.
+
+# Advanced Expressions - Log Searches
+
+## `any`
+
+Example: `TableName | summarize any(*)`
+
+- Retrieves a random row.
+
+## `arg_max` and `arg_min`
+
+Examples:
+
+- Return row with the largest value in the CounterValue column:
+
+`TableName | summarize arg_max(CounterValue, *)`
+
+- Return all rows with the largest value in the CounterValue column for each value in the CounterName column:
+
+`TableName | summarize arg_max(CounterValue, *) by CounterName | sort by CounterName asc`
+
+## `countif`
+
+Example: `Perf | summarize MyCount = countif(CounterName has "Disk") by CounterName | sort by CounterName asc`
+
+- Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values.
+
+Alternative to using `countif` that leaves out "0" counts:
+
+`Perf | where CounterName has "Disk" | summarize count() by CounterName | sort by CounterName asc`
+
+## `dcount`
+
+Example: `Event | summarize dcount(EventID, 0) by Computer`
+
+- Estimates the number of values and is much faster than a true count.
+- The second argument determines the accuracy of the estimate:
+  - 0 - Least accurate, 1.6% error
+  - 1 - Default, balances accuracy and speed, 0.8% error level
+  - 2 - Accurate but slow, 0.4% error
+  - 3 - Extra accurate but slowest, 0.28% error level
+
+## `dcountif`
+
+Example: `Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer`
+
+- Same as dcount, but only counts values if they meet the comparison provided in the second argument.
+- The third argument determines the accuracy of the estimate:
+  - 0 - Least accurate, 1.6% error
+  - 1 - Default, balances accuracy and time, 0.8% error level
+  - 2 - Accurate but slow, 0.4% error
+
+## `distinct`
+
+Example: `Perf | distinct Computer,CounterName`
+
+- Returns only the columns specified, with one row for each distinct combination of values in those columns.
+
+## `makeset` and `makelist`
+
+Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName`
+
+- Creates a JSON-formatted array of values.
+- `makeset` removes duplicates, but `makelist` leaves duplicate values in the output.
+
+**Example Output**
+
+|OperationName|Callers|
+|:---|:---|
+|Microsoft.Compute/virtualMachines/write|["Person1@orgname.us","Person2@orgname.us"]|
+|Microsoft.Authorization/policies/audit/action|["Person1@orgname.us"]|
+
+## `mvexpand`
+
+Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName | mvexpand Callers`
+
+- Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array's contents back out into individual rows.
+
+**Example Output**
+
+|OperationName|Callers|
+|:---|:---|
+|Microsoft.Compute/virtualMachines/write|Person1@orgname.us|
+|Microsoft.Compute/virtualMachines/write|Person2@orgname.us|
+|Microsoft.Authorization/policies/audit/action|Person1@orgname.us|
+
+## `max` and `min`
+
+Example: `AzureActivity | summarize max(EventSubmissionTimestamp)`
+
+- Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.
+
+## `percentiles`
+
+Example:
+
+```
+Perf
+| where TimeGenerated >= ago(1d)
+| where CounterName == "Disk Transfers/sec"
+| where CounterValue > 0
+| summarize percentiles(CounterValue, 5, 50, 95) by Computer
+| sort by percentile_CounterValue_95 desc
+```
+
+- Returns the values for the xth percentiles provided.  In this example, returns the CounterValue column's 5th, 50th, and 95th percentile values by Computer name.  So if the resulting "percentile_CounterValue_95" column lists 97.3 for the value of Computer1, then that means Computer1 is below that value 95% of the time, and above it 5% of the time.
+
+## `pivot`
+
+Example:
+```
+Event
+| project Computer, EventLevelName
+| evaluate pivot(EventLevelName)
+| sort by Computer
+```
+
+- In this example, the command pivots the values of EventLevelName into column names, and then reports counts for each of them by each computer.  If we instead did a `summarize count() by Computer, EventLevelName`, then there would be a separate line for each combination of Computer and EventLevelName.
+
+## `prev` and `next`
+
+Example:
+
+```
+let SomeData = datatable ( Index:int, ExampleText:string )[
+  1, "Value 01",
+  2, "Value 02"
+];
+SomeData | serialize | extend PreviousValue = strcat("Previous Value from ExampleText column was ", prev(ExampleText))
+```
+
+- Returns a value from a column in the previous or next row.
+- Row set must be serialized first.
+- Sort order is important.
+- If there is no previous or next row, nothing is returned.
+
+## `sum`
+
+Example: `Perf | where CounterName == "Bytes Received/sec" | summarize sum(CounterValue)`
+
+- Provides the sum (total) of all values in a column.
+- Value type must be long, integer, double, datetime, timespan, or decimal.
+
+## `sumif`
+
+Example: `Perf | summarize sumif(CounterValue, CounterName == "Bytes Received/sec")`
+
+- `sumif` does the same thing as `sum`, but only for rows where the second argument evaluates to true.
+
+## `top-nested`
+
+Example: `AzureActivity | top-nested 3 of `
+
+- Similar to `top` but supports nesting.  So, for example, if you want the top 3 values from one column for each of the top 3 values of another column.
+
+Example:
+
+```
+Perf
+| where TimeGenerated >= ago(1d)
+| top-nested 3 of Computer with others="Other Computers" by RecordCount=count(),
+  top-nested 3 of ObjectName by ObjectNameCount=count(),
+  top-nested 2 of CounterName by MaxCounterValue=max(CounterValue)
+```
+
+## `parse_json` and `tostring`
+Note:  `parse_json` is an alias for `todynamic`
+The use of "parse_json" and "tostring" may be necessary to access sub-properties of a record.  For example:
+```
+AzureActivity
+| where OperationName == "Microsoft.Authorization/policies/deny/action" 
+| where parse_json(Properties).isComplianceCheck == "True"
+| where parse_json(tostring(parse_json(Properties).policies))[0].policyDefinitionId == "/providers/Microsoft.Management/managementgroups/c3456789-0123-456d-78e9-f01a2b34c567/providers/Microsoft.Authorization/policyDefinitions/Deny-rg-required-tags/"
+```
+1.	First, we're looking at the value of the "isComplianceCheck" key within the "Properties" property, which is a JSON object.  As such, we have to use the "parse_json" keyword to parse it and obtain this information.
+2.	Additionally, the AzureActivity record we're looking for has additional information within "properties", then within "policies", which is an array, then within the first item in the array, which is index 0, then the value of the policyDefinitionId key.
+3.	In this example's second "where" statement, the query is processed starting with the inner-most parenthesis:
+  - The code above parses "Properties" as the JSON object it is, and specifically references the "policies" array within it using dot notation
+  - It then converts Properties.policies to a string.
+  - It then references the key "policyDefinitionId" within the index 0 location of the array.
+
+To see the kinds of records that this command is meant to parse with the final "where" statement, you can run the following query in your Log Analytics workspace:
+```
+AzureActivity
+| where OperationName == "Microsoft.Authorization/policies/deny/action" 
+| where parse_json(Properties).isComplianceCheck == "True"
+```
+
+# Appendix:  Data Types
+
+|Type|Other Names|.NET Type|Kusto gettype() function|
+|:---|:---|:---|:---|
+|string||System.String|string|
+|datetime|date|System.DateTime|datetime|
+|int||system.Int32|int|
+|long||System.Int64|long|
+|real|double|System.Double|real|
+|bool|boolean|System.Boolean|Int8|
+|dynamic||System.Object|array or dictionary|
+|guid|uniqueid, uuid|System.Guid|guid|
+|timespan|time|System.TimeSpan|timespan|
+
+
+# Appendix:  Example Queries
+## Example Log Analytics Queries
+The below sample queries serve to help users understand how KQL (Kusto Query Language) queries are constructed in Log Analytics to allow them to find the data they need.
+
+|Source|Example Query or Queries|
+|:---|:---|
+|Azure Activity|<code>AzureActivity &#124; where TimeGenerated < datetime(2019-10-09) &#124; summarize by OperationName &#124; sort by OperationName asc nulls last<br><br>AzureActivity &#124; where OperationName == "Microsoft.Authorization/policies/deny/action" &#124; where parse_json(Properties).isComplianceCheck == "True" &#124; where parse_json(tostring(parse_json(Properties).policies))[0].policyDefinitionId endswith "policydefinitionName/"</code>|
+|NSG Flow Logs|<code>AzureNetworkAnalytics_CL &#124; summarize by ResourceType</code>|
+|Network Interface Card|<code>NetworkMonitoring &#124; limit 5</code>|
+|VM Host|<code>Heartbeat &#124; where OSType == 'Windows' &#124; summarize arg_max(TimeGenerated, *) by SourceComputerId &#124; top 500000 by Computer asc &#124; render table</code>|
+|Guest OS Performance Counters|<code>Perf &#124; where CounterName == "Free Megabytes" and Computer == "Workstation" &#124; where CounterValue < 40000 and InstanceName !startswith "HarddiskVolume" &#124; where InstanceName != "_Total" &#124; sort by TimeGenerated desc nulls last &#124; extend Drive=InstanceName,Free=CounterValue &#124; project Drive,Free,Computer</code>|
+|Guest OS Security Logs|<code>search in (SecurityEvent) * &#124; project TimeGenerated, Account, Activity, Computer &#124; sort by TimeGenerated desc</code>|
+|Guest OS Logs (Application, System, etc.)|<code>Event &#124; where EventLog in ("Application", "System") &#124; where EventLevelName == "Error" &#124; project TimeGenerated,Source,RenderedDescription</code>|
+|Find Repeated Azure Policy Failures|<code>let PolicyName = "Deny-sa-nose";<br>let Subscriptions = dynamic(["a1234567-8901-234b-56c7-d89e0f12a345"]);<br>let Exceptions = dynamic(["someexemptedresourcename"]);<br>AzureActivity &#124; where TimeGenerated >= ago(2d) &#124; where SubscriptionId in (Subscriptions) &#124; where Resource !in (Exceptions) &#124; project SubscriptionId, ResourceGroup, Resource, Category, Properties &#124; where Category == "Policy" &#124; where isnotempty(Properties) &#124; extend Policy = todynamic(tostring(todynamic(Properties).policies)) &#124; mvexpand Policy &#124; where Policy.policyDefinitionName == PolicyName &#124; summarize Count = count() by SubscriptionId, ResourceGroup, Resource &#124; where Count >= 2 &#124; project-away Count, SubscriptionId</code>|
+
+## Example Application Insights Queries
+Application Insights logs are also kept in a Log Analytics workspace, but this workspace is found within the Application Insights resource itself.
+
+|Source|Example Query or Queries|
+|:---|:---|
+|App Insights - Traces|<code>traces &#10; &#13;  &#124; take 500</code>|
+|App Insights – Availability/Ping Tests|<code>availabilityResults &#124; limit 50 &#124; render scatterchart</code>|
+|App Insights - Metrics|<code>performanceCounters &#124; where category == "Process" and counter == "% Processor Time" &#124; top-hitters 100 of instance<br><br>customMetrics &#124; where name == "HeartbeatState" &#124; where customDimensions.appSrv_SiteName == "someSiteName"</code>|
+|App Insights - Performance|<code>requests &#124; where id == "&#124;c5107f93643a9c4eb57193a05aa1e2ec.a9bc336_" &#124; where timestamp >= ago(3d)</code>|
+|App Insights - Failures|<code>exceptions &#124; summarize count() by appId </code>|

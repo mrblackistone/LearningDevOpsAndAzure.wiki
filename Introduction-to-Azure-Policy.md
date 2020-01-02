@@ -150,12 +150,12 @@ The **allOf** condition is an array which requires that **all** of the condition
 
 ### Policy Effects
 Effects are applied in the following order:
-1.  **append** - Adds field(s) to a resource if the condition(s) of the policy rule are met.  If the Append effect would change a field which already exists in the deployment request, then this is instead treated as a Deny effect for a deployment and as an Audit effect for an existing resource.  Append evaluates first in case it makes changes which would impact whether another effect would be applied.
-2.  **deny** - Applies only upon deployment.  If an existing resource's configuration would have triggered the Deny effect, then it is instead treated as an Audit effect.  Deny is evaluated second to avoid duplicate audit entries, denial of a resource which would be made compliant by an Append effect, or deployment of a resource which should be denied.
-3.  **audit** - Logs an audit entry if the condition(s) of the policy rule are met.
-4. **_____IfNotExists** - Once the request is provided to the Resource Provider and the Resource Provider returns a success status code, AuditIfNotExists and DeployIfNotExists are evaluated to determine if follow-up compliance logging or action is required. 
-4a.  **auditIfNotExists** - Generates an audit entry if the resource does not already exist.
-4b. **deployIfNotExists** - Deploys a resource if it does not already exist, defined within the Policy Rule Definition.  At this time the "deployIfNotExists" effect is only supported for built-in policy definitions.
+- **append** - Adds field(s) to a resource if the condition(s) of the policy rule are met.  If the Append effect would change a field which already exists in the deployment request, then this is instead treated as a Deny effect for a deployment and as an Audit effect for an existing resource.  Append evaluates first in case it makes changes which would impact whether another effect would be applied.
+- **deny** - Applies only upon deployment.  If an existing resource's configuration would have triggered the Deny effect, then it is instead treated as an Audit effect.  Deny is evaluated second to avoid duplicate audit entries, denial of a resource which would be made compliant by an Append effect, or deployment of a resource which should be denied.
+- **audit** - Logs an audit entry if the condition(s) of the policy rule are met.
+- **_____IfNotExists** - Once the request is provided to the Resource Provider and the Resource Provider returns a success status code, AuditIfNotExists and DeployIfNotExists are evaluated to determine if follow-up compliance logging or action is required.
+  - **auditIfNotExists** - Generates an audit entry if the resource does not already exist.
+  - **deployIfNotExists** - Deploys a resource if it does not already exist, defined within the Policy Rule Definition.  At this time the "deployIfNotExists" effect is only supported for built-in policy definitions.
 
 ### Policy Definition Rule Structure – Portal
 
@@ -235,6 +235,40 @@ The following diagram shows the logical flow of parameter value inheritance.  No
 ![](https://github.com/mrblackistone/LearningDevOps/blob/master/images/policy3.png)
 
 Figure 3: Overview of Parameter Inheritance Logical Flow
+
+## Array Handling
+Note that conditional tests against arrays (using wildcard aliases) in Azure Policy definitions are all-or-nothing affairs.  There is currently no way to check each item in an array.
+
+"Equals" means "all of the elements in the array equals this"
+"notEquals" means "none of the elements in the array equals this"
+When some elements of the array match and some don't, both "Equals" and "NotEquals" evaluate false.
+
+|Not?|Equals/notEquals|Value is in array?|Return|Effect|Why|
+|----|----|----|----|----|----|
+||notEquals|Some|false|nothing|One of the elements of the array has the value. NotEquals means none do, so it evaluates false.
+||notEquals|None|true|Deny|All of the elements come back as notEquals, so this logic returns true.
+|Not|Equals|Some|true|Deny|Not all elements in array equal the value, so evaluates false.  "Not" reverses that to true.
+|Not|Equals|None|true|Deny|No elements in array equal the value, so evaluates false.  "Not" reverses that to true.
+|Not|notEquals|Some|true|Deny|
+|Not|notEquals|None|false|nothing|
+||equals|Some|false|nothing|Not all elements in array equal the value, so evaluates false.|
+||equals|None|false|nothing|No elements in array equal the value, so evaluates false.|
+||notEquals|All|false|nothing|All elements in array equal the value, so notEquals is false.|
+|Not|notEquals|All|true|Deny|All elements in array equal the value, so notEquals is false.  "Not" reverses that to true.|
+||equals|All|true|Deny|All elements in array equal the value, so equals is true.|
+|Not|equals|All|false|nothing|All elements in array equal the value, so equals is true.  "Not" reverses that to false.|
+
+
+|Desired result when:|Desired results when:|Desired result when:|Code this:|
+|----|----|----|----|
+|All match|Some match|None match|
+|Deny/Effect|Deny/Effect|Allow|Not(notEquals)|
+|Deny/Effect|Allow|Allow|equals|
+|Deny/Effect|Allow|Deny/Effect|anyOf(equals & notEquals)|
+|Allow|Deny/Effect|Deny/Effect|Not(equals)|
+|Allow|Deny/Effect|Allow|Not(anyOf(equals & notEquals))|
+|Allow|Allow|Deny/Effect|notEquals|
+
 
 ## Log Analytics queries
 The Log Analytics KQL (Kusto) query `AzureActivity | where OperationName == "Microsoft.Authorization/policies/deny/action"` returns any deny results due to Azure Policy.

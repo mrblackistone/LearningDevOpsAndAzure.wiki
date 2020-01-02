@@ -260,6 +260,16 @@ When some elements of the array match and some don't, both "Equals" and "NotEqua
 
 Note 1:  If checked, logical test includes a "not" statement to reverse the result (true/false) of the underlying logic.
 
+Examples of the four possible combinations of "not" and "equals/notEquals" for a single wildcard alias:
+
+`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>}`
+
+`"not": {"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>}`
+
+`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "equals": "<NSGResourceId>}`
+
+`{"field": "Microsoft.Network/virtualNetworks/subnets[*].networkSecurityGroup.id", "notEquals": "<NSGResourceId>}`
+
 The following table makes it easier to figure out how to construct conditional logic based on desired outcomes when none, some, or all elements of an array match a reference value:
 
 |Desired result when: All Match|Desired results when: Some match|Desired result when: None match|Code this:|

@@ -243,25 +243,27 @@ Note that conditional tests against arrays (using wildcard aliases) in Azure Pol
 "notEquals" means "none of the elements in the array equals this"
 When some elements of the array match and some don't, both "Equals" and "NotEquals" evaluate false.
 
-|Not?|Equals/notEquals|Value is in array?|Return|Effect|Why|
-|----|----|----|----|----|----|
-||notEquals|Some|false|nothing|One of the elements of the array has the value. NotEquals means none do, so it evaluates false.
+|Not?&sup1;|Equals/notEquals|Value is in array?|Return|Effect|Explanation|
+|--------|----|----|----|----|----|
+|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|notEquals|Some|false|None|One of the elements of the array has the value. NotEquals means none do, so it evaluates false.
 ||notEquals|None|true|Deny|All of the elements come back as notEquals, so this logic returns true.
-|Not|Equals|Some|true|Deny|Not all elements in array equal the value, so evaluates false.  "Not" reverses that to true.
-|Not|Equals|None|true|Deny|No elements in array equal the value, so evaluates false.  "Not" reverses that to true.
-|Not|notEquals|Some|true|Deny|
-|Not|notEquals|None|false|nothing|
-||equals|Some|false|nothing|Not all elements in array equal the value, so evaluates false.|
-||equals|None|false|nothing|No elements in array equal the value, so evaluates false.|
-||notEquals|All|false|nothing|All elements in array equal the value, so notEquals is false.|
-|Not|notEquals|All|true|Deny|All elements in array equal the value, so notEquals is false.  "Not" reverses that to true.|
+|✔|Equals|Some|true|Deny|Not all elements in array equal the value, so evaluates false.  "Not" reverses that to true.
+|✔|Equals|None|true|Deny|No elements in array equal the value, so evaluates false.  "Not" reverses that to true.
+|✔|notEquals|Some|true|Deny|
+|✔|notEquals|None|false|None|
+||equals|Some|false|None|Not all elements in array equal the value, so evaluates false.|
+||equals|None|false|None|No elements in array equal the value, so evaluates false.|
+||notEquals|All|false|None|All elements in array equal the value, so notEquals is false.|
+|✔|notEquals|All|true|Deny|All elements in array equal the value, so notEquals is false.  "Not" reverses that to true.|
 ||equals|All|true|Deny|All elements in array equal the value, so equals is true.|
-|Not|equals|All|false|nothing|All elements in array equal the value, so equals is true.  "Not" reverses that to false.|
+|✔|equals|All|false|None|All elements in array equal the value, so equals is true.  "Not" reverses that to false.|
 
+Note 1:  If checked, logical test includes a "not" statement to reverse the result (true/false) of the underlying logic.
 
-|Desired result when:|Desired results when:|Desired result when:|Code this:|
+The following table makes it easier to figure out how to construct conditional logic based on desired outcomes when none, some, or all elements of an array match a reference value:
+
+|Desired result when: All Match|Desired results when: Some match|Desired result when: None match|Code this:|
 |----|----|----|----|
-|All match|Some match|None match|
 |Deny/Effect|Deny/Effect|Allow|Not(notEquals)|
 |Deny/Effect|Allow|Allow|equals|
 |Deny/Effect|Allow|Deny/Effect|anyOf(equals & notEquals)|

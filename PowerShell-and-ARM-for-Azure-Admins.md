@@ -1,4 +1,151 @@
-Part 1: PowerShell
+Table of Contents
+==================
+
+[1 PowerShell Basics](#powershell-basics)
+
+[1.1 Commands](#Commands)
+
+[1.2 Variables](#variables)
+
+[1.3 Common Object Types (Classes)](#common-object-types-classes)
+
+[1.3.1 Single Objects](#single-objects)
+
+[1.3.2 Collection Objects](#collection-objects)
+
+[1.4 Common Operators in PowerShell](#common-operators-in-powershell)
+
+[1.5 Arrays](#arrays)
+
+[1.6 Hash Tables](#hash-tables)
+
+[1.7 Other Objects](#other-objects)
+
+[1.8 Assignment Operators](#assignment-operators)
+
+[1.9 Comparison and Type Operators](#comparison-and-type-operators)
+
+[1.10 Logical Operators](#logical-operators)
+
+[1.11 Pipeline Operators](#pipeline-operators)
+
+[1.12 If/Then](#if/then)
+
+[1.13 Loops](#loops)
+
+[1.13.1 While](#while)
+
+[1.13.2 Do-While and Do-Until](#do-while-and-do-until)
+
+[1.13.3 Foreach and ForEach-Object](#foreach-and-foreach-object)
+
+[1.13.4 For](#for)
+
+---
+
+[2 RegEx](#regex)
+
+[2.1 RegEx Reference Sheet](#regex-reference-sheet)
+
+[2.2 RegEx Tricks](#regex-tricks)
+
+[2.3 Regex Examples for Azure](#regex-examples-for-azure)
+
+---
+
+[3 Scripts](#scripts)
+
+[3.1 Defining Parameters](#defining-parameters)
+
+[3.1.1 Basic Param Example](#basic-param-example)
+
+[3.1.2 Parameter/Variable Attributes](#parameter/variable-attributes)
+
+[3.1.3 Example Parameters with Attributes](#example-parameters-with-attributes)
+
+[3.2 #Requires](#requires)
+
+[3.3 Help Text](#help-text)
+
+---
+
+[4 Other PowerShell](#other-powershell)
+
+[4.1 Command Reference](#command-reference)
+
+[4.1.1 Basic and Miscellaneous Cmdlets](#basic-and-miscellaneous-cmdlets)
+
+[4.1.2 Powershell Modules](#powershell-modules)
+
+[4.1.3 Miscelleneous Powerful/Useful Commands](#miscellaneous-powerful/useful-commands)
+
+[4.1.4 Parameters](#parameters)
+
+[4.1.5 Variables](#variable-commands)
+
+[4.1.6 Loops/Processing](#loops/processing)
+
+[4.1.7 Array Cmdlets](#array-cmdlets)
+
+[4.1.8 Hash Table Cmdlets](#hash-table-cmdlets)
+
+[4.1.9 Drives](#drives)
+
+[4.1.10 Operators/Comparisons/Math](#operators/comparisons/math)
+
+[4.1.11 Formatting and Format-Related](#formatting-and-format-related)
+
+[4.1.12 Other Basics](#other-basics)
+
+[4.1.13 Input/Output](#input/output)
+
+[4.1.14 Objects](#objects)
+
+[4.1.15 Error Handling](#error-handling)
+
+[4.1.16 Pipeline](#pipeline)
+
+[4.1.17 Remoting](#remoting)
+
+[4.1.18 Custom Properties](#custom-properties)
+
+[4.1.19 Desired State Configuration](#desired-state-configuration)
+
+[4.1.20 Azure](#azure)
+
+[4.2 Other](#other)
+
+[4.2.1 Calling Non-PowerShell Commands](#calling-non-powershell-commands)
+
+[4.2.2 Backtick/Grave Accent](#backtick/grave-accent)
+
+[4.2.3 Stop Parsing](#stop-parsing)
+
+[4.2.4 Get Culture and Parse DateTime](#get-culture-and-parse-datetime)
+
+---
+
+[5 JSON](#json)
+
+[5.1 Introduction](#introduction)
+
+[5.2 Object and JSON Examples/Comparison](#object-and-json-examples/comparison)
+
+---
+
+[6 Git](#git)
+
+[6.1 Git Principles](#git-principles)
+
+[6.2 Git Operations](#git-operations)
+
+---
+
+[7 Appendix](#appendix)
+
+[7.1 PowerShell Preference Variables](#powershell-preference-variables)
+
+PowerShell Basics
 ==================
 
 Commands
@@ -16,36 +163,28 @@ Commands
 |Invoke|Reset|Clear|Save|Register|Restore|Unregister|
 |Find|Write|Move|Restart|Resume|Suspend|Publish|
 
-- Parameters can be provided, and are often required. Most Parameters
-    require arguments, though some serve as switches and require no
-    arguments.
+- Virtually all cmdlets include parameters, and are used to pass information to the cmdlet. Most parameters require arguments (values), though some serve as switches and require no arguments.
 
-  - Generic Example: **Verb-Subject -Parameter \"Argument\"
-        -SwitchParameter**
+  - Generic example: `Verb-Subject -Parameter \"StringValue\"
+        -SwitchParameter`
 
-  - Specific Example: **New-Item -Path \"c:\\temp\\item.txt\"
-        -ItemType File -Verbose**
+  - Specific example: `New-Item -Path "c:\temp\item.txt"
+        -ItemType File -Verbose`
 
-- Switch parameters can be explicitly set to false or true. This is
-    necessary, for example, during an unattended or non-interactive
-    session where the default is true even if the switch isn't
-    specified. Explicitly setting a switch to one of these values
-    requires the syntax: -SwitchName:\$booleanVariable
+- Switch parameters can be explicitly set to false or true. This is    necessary, for example, during an unattended or non-interactive session where the default is true even if the switch isn't specified. Explicitly setting a switch to one of these values requires the syntax: -SwitchName:\$booleanVariable
 
-  - Generic Example: **Verb-Subject -ErrorAction SilentlyContinue
-        -Confirm:\$false -Force**
+  - Generic Example: `Verb-Subject -ErrorAction SilentlyContinue
+        -Confirm:$false -Force`
 
-  - The default value for switch parameters can be changed. The
-        following example sets all cmdlets with a verb of "New" to
-        enable their WhatIf switch by default:
+  - The default value for switch parameters can be changed. The following example sets all cmdlets with a verb of "New" to enable their WhatIf switch by default:
 
-    -   \$PSDefaultParameterValues = @{'New\*:WhatIf'=\$true}
+    -   `$PSDefaultParameterValues = @{'New*:WhatIf'=$true}`
 
-- **Finding commands:**
+- Finding commands
 
-  - **Get-Command -Verb Publish**
+  - `Get-Command -Verb Publish`
 
-  - **Get-Command -Noun \*Computer**
+  - `Get-Command -Noun *Computer`
 
 Variables
 ---------
@@ -54,238 +193,190 @@ Variables are re-usable pointers to objects in memory.
 
 - Setting a variable:
 
-  - \$variableName = \"string\"
+  - `$variableName = "string"`
 
-  - \$variableName = 15
+  - `$variableName = 15`
 
-  - \$variableName = \$true
+  - `$variableName = $true`
 
-  - \$variableName = @(\"value1\",\"value2\")
+  - `$variableName = @("value1","value2")`
 
-  - \$variableName = Get-Process
+  - `$variableName = Get-Process`
 
-- Referencing a variable: \$variableName
+- Referencing a variable: `$variableName`
 
-- Variables can be \"strongly typed\" or \"cast\" to force them to be
-    of a certain type. Otherwise, PowerShell figures out what type to
-    assign based on the value provided.
+- Variables can be \"strongly typed\" or \"cast\" to force them to be of a certain type. Otherwise, PowerShell figures out what type to assign based on the value provided.
 
   - Examples:
 
-    -   \[String\]\$stringVariable
+    -   `[String]$stringVariable`
 
-    -   \[Int32\]\$integerVariable
+    -   `[Int32]$integerVariable`
 
-    -   \[Array\]\$arrayVariable
+    -   `[Array]$arrayVariable`
 
-    -   \[SecureString\]\$password
+    -   `[SecureString]$password`
 
-    -   \[Bool\]\$booleanVariable
+    -   `[Bool]$booleanVariable`
 
-    -   \[Float\]\$floatingPointVariable
+    -   `[Float]$floatingPointVariable`
 
-    -   \[Double\]\$doubleFloatingPointVariable
+    -   `[Double]$doubleFloatingPointVariable`
 
 - Automatic (Built-In) Variables
 
-  - \$error -- List of all errors
+  - `$error` -- List of all errors
 
-  - \$? -- Interrogative: Execution status of last operation
+  - `$?` -- Interrogative: Execution status of last operation
 
-  - \$home -- User's home folder
+  - `$home` -- User's home folder
 
-  - \$host -- Current host application for PowerShell
+  - `$host` -- Current host application for PowerShell
 
-  - \$null -- Null value
+  - `$null` -- Null value
 
-  - \$PSHome -- Full path of PowerShell installation folder
+  - `$PSHome` -- Full path of PowerShell installation folder
 
-  - \$PSVersionTable -- Versions of various PowerShell components
+  - `$PSVersionTable` -- Versions of various PowerShell components
 
-  - \$true and \$false -- Boolean values
+  - `$true` and `$false` -- Boolean values
 
-  - \$env -- Environment Variables (example:
-        \$env:Number\_Of\_Processors)
+  - `$env` -- Environment Variables (example:
+        `$env:Number\_Of\_Processors`)
 
-  - \${\^} -- Last command received
+  - `${^}` -- Last command received
 
   - ...and others
 
 Common Object Types (Classes)
 -----------------------------
 
-- String
+### Single Objects
 
+- String
   - Format is the string encapsulated by double quotation marks:
-        **\"String Value\"**
+        `"String Value"`
 
 - Integer
-
-  - Format is a whole number not contained by double quotes: **37**
+  - Format is a whole number not contained by double quotes: `37`
 
 - Float
-
   - Format is a decimal number not contained by double quotes, which
         may or may not use scientific notation:
-
-    -   **3.402823E+38**
-
-    -   \-**48.6**
+    -   `3.402823E+38`
+    -   `-48.6`
 
 - Double
-
   - Format is a decimal number not contained by double quotes, which
         may or may not use scientific notation:
-
-    -   **-1.79769313486232E+308**
-
-    -   **503.827**
+    -   `-1.79769313486232E+308`
+    -   `503.827`
 
 - Char
-
   - Format is a single character, which may or may not be printable.
 
 - Boolean
+  - Format is a Boolean reserved variable: `$true` or `$false`
 
-  - Format is a Boolean reserved variable: **\$true or \$false**
-
-Collection Objects
+### Collection Objects
 
 - Array
-
-  - Uses the following syntax: **@( )**
+  - Value uses the following syntax: `@( )`
 
 - Hash Table
+  - Value uses the following syntax: `@{ }`
 
-  - Uses the following syntax: **@{ }**
+- PSCustomObject
+  - Value uses the following weakly-typed syntax:
+        `[PSCustomObject]@{}`
 
-- **PSCustomObject**
-
-  - **Uses the following weakly-typed syntax:
-        \[PSCustomObject\]@{}**
-
-- **Ordered Dictionary**
-
-  - **Uses the following weakly-typed syntax: \[Ordered\]@{}**
+- Ordered Dictionary
+  - Value uses the following weakly-typed syntax: `[Ordered]@{}`
 
 Common Operators in PowerShell
 ------------------------------
 
-- Parenthesis \"()\" typically contain:
-
+- Parenthesis `()` typically contain:
   - Code that has a higher precedence and should be evaluated before
-        surrounding code.
+        surrounding code (just as is done in a math equation).
+  - Values for an array: `@(15,20,37,12,22)`
+  - Arguments for a method: `methodName(arg1,arg2)`
+  - Commands within an expandable string
+  - Variable in an expandable string when a property of that variable is to become part of the string.
 
-  - Values for an array.
-
-  - Method parameters.
-
-- Squiggly braces \"{}\" typically contain:
-
+- Squiggly braces `{}` typically contain:
   - Code blocks (groups of one or more commands) called by other
         commands, such as \"if\", \"foreach-object\", or \"else\".
-
   - Key:Value pairs for a hash table or ordered dictionary.
-
   - Key:Value pairs, arrays, and objects within a PSCustomObject.
-
   - In JSON: Specifies an object.
 
-- Brackets \"\[\]\" typically contain:
-
+- Brackets `[]` typically contain:
   - Index Operators -- Selects objects from an indexed location,
         like an array or hash table.
-
   - Cast operators -- Limits objects to a specified type.
-
     -   When used on a variable, hard-types that variable forcing it
  to take only values of that type.
-
     -   When used on a value, soft-types that value, specifying that$type the variable should be.
-
   - In JSON: Specifies an array.
 
-- Double quotes \" typically contain:
+- Double quotes `"` typically contain:
 
   - **Expandable strings**, which expands the value of any enclosed
-        variables. (e.g. \"This is \$answer\" yields *This is
+        variables. (e.g. `Write-Host "This is $answer"` yields *This is
         somestringvaluefromthevariable*)
-
     -   To expand/access the operation or property of an object
  within a string, expression mode must be used by enclosing
  the variable with its member inside of a \$() syntax.
  Example: "This is \$(\$varName.propertyName)"
-
     -   Expression mode can also be used with commands: "The date is
  \$(Get-Date)"
-
   - Regular Expressions (RegEx).
 
-- Single quotes \' typically contain:
-
+- Single quotes `'` typically contain:
   - **Literal strings**, where variables are not evaluated/expanded.
         (e.g. \'This is \$answer\' yields *This is \$answer*)
 
-- Dereference Operator is a period: .
-
+- Dereference Operator is a period: `.`
   - Used between an object and its member to reference the member.
         For instance: (Get-Volume).DriveLetter references the
         DriveLetter member of the object(s) returned by the Get-Volume
         command.
-
   - You can also reference custom objects, as in this XML example:
-
     -   \$euro = \[Char\]8364 \#Note that this example's variable is
  not strongly typed, but the value is given a type.
-
     -   \[XML\]\$xmlDoc =
  \'\<book\>\<title\>1984\</title\>\<author\>Orwell\</author\>\<price\>\' +
  \$euro + \'10\</price\>\</book\>\'
-
     -   \$xmlDoc.book
 
-- Dot Sourcing operator is also a period: .
-
+- Dot Sourcing operator is also a period: `.`
   - Calls another script into current scope to run. Allows for
         modularity, where each script does a single thing, but they can
         work together.
-
   - Example: . .\\otherScript.ps1
 
-- Static Member operator is a double colon: ::
-
+- Static Member operator is a double colon: `::`
   - Static members can be called without instantiating an instance
         of that type, and belong to the type (class) itself.
-
   - Examples:
+    -   `[Char]::MaxValue`
+    -   `[Char]::IsWhiteSpace(' ') #Returns True`
 
-    -   \[Char\]::MaxValue
-
-    -   \[Char\]::IsWhiteSpace(' ') \#Returns True
-
-- Call Operator is an ampersand: &
-
+- Call Operator is an ampersand: `&`
   - Calls non-PowerShell commands to run within the PowerShell
         script.
-
   - PowerShell will continue to run the next lines of the script
         without waiting for the called command to complete, unless you
         pipe the call operator to Out-Null. Example: &
         c:\\programName\\uninstall001.exe \| Out-Null
-
-  - Example: & git config --global user.email <myEmail@contoso.com>
-
+  - Example: `& git config --global user.email myEmail@contoso.com`
   - The Call Operator also converts an argument into an expression:
+    -   `$cmd = "Get-Process"; $cmd #Returns the string "Get-Process"`
+    -   `& $cmd #Returns an actual list of processes`
 
-    -   \$cmd = "Get-Process"; \$cmd \#Returns the string
- "Get-Process"
-
-    -   & \$cmd \#Returns an actual list of processes
-
-- Chaining Operator is a semi-colon: ;
-
+- Chaining Operator is a semi-colon: `;`
   - Chains several commands together on one line.
-
   - Primary difference between using this and just having each
         command be on its own line, is that subsequent chained commands
         will inherit the output format of the first command. For
@@ -293,9 +384,7 @@ Common Operators in PowerShell
         would normally output in Table format by default, but instead
         outputs as format List, because that's the default format for
         the Process object type assigned to \$myVar:
-
-    -   \$myVar = Get-Process -Name lsass ; \$myVar ;
- \$myVar.Gettype()
+    -   `$myVar = Get-Process -Name lsass ; $myVar ; $myVar.Gettype()`
 
 - Some other operators include redirect, split, join, format, range,
     and subexpression.
@@ -304,27 +393,19 @@ Arrays
 ------
 
 - An array is a type of fixed-length collection.
-
 - Arrays contain a collection of indexed values.
-
 - Index starts at 0 and increments by 1 for each additional entry.
-
 - Represented in PowerShell by the \"at\" symbol preceding opening and
-    closing parenthesis: **@()**
-
-- Represented in JSON by square bracket operators: **\[\]**
-
+    closing parenthesis: `@()`
+- Represented in JSON by square bracket operators: `[]`
 - Comma-separated values are placed within the parenthesis/brackets on
     the same line or multiple lines.
-
 - Retrieving values from an array is achieved using an index value.
     Example: **\$arrayVariable\[5\]** retrieves the contents of the
     6^th^ item in the array (counting begins at 0).
-
   - Example: If **\$arrayVar = @(\"First\",\"Second\",\"Third\")**
         then **\$arrayVar\[2\]** will return **Third**. Remember that
         the first item in the array resides at index 0.
-
 - Arrays are fixed-length, meaning they cannot grow or shrink, which
     is why the .Add() method does not work. The append assignment
     operator (+=) appears to increase the size of the array, but behind
@@ -335,161 +416,106 @@ Hash Tables
 -----------
 
 - A Hash Table is a type of collection.
-
 - Is a collection of key:value pairs, where keys are unique.
-
 - Pairs are semi-colon separated or line separated (on separate lines)
     from other pairs.
-
 - Represented in PowerShell with an \"at\" symbol an squiggly braces:
     **@{}**
-
 - Example:
-
   - \$hashTableVariable = @{ \"Name\"=\"Alice\"; \"Age\"=40;
         \"Present\"=\$true }
-
 - You can force the Hash Table to keep the order given to it when it
     is created by defining it as an ordered dictionary.
-
   - \$hashTableVariable = \[Ordered\]@{ \"Name\"=\"Alice\";
         \"Age\"=40; \"Present\"=\$true }
-
 - Retrieving values from a Hash Table
-
   - \$hashTableVariable.keys would return Name, Age, and Present.
-
   - \$hashTableVariable.values would return Alice,40, and \$true
-
   - \$hashTableVariable.Name would return Alice
-
   - ...and so on.
-
 - If any of the keys in the hash table collide with one of the
     property names of the Hash Table type (e.g. \"keys\" or \"values\"),
     then use PSBase:
-
-  - If you set: **\$hashTableVariable = @{ \"Name\"=\"Alice\";
-        \"Age\"=40; \"Present\"=\$true; \"Keys\"=\$true }** then...
-
-  - \$hashTableVariable.**PSBase**.keys returns Name, Age, Present,
+  - If you set:
+    - `$hashTableVariable = @{ "Name"="Alice"; "Age"=40; "Present"=$true; "Keys"=$true }` then...
+  - `$hashTableVariable.PSBase.keys` returns Name, Age, Present,
         and Keys
+  - `$hashTableVariable.Keys` returns \$true
 
-  - \$hashTableVariable.Keys returns \$true
-
-Objects
+Other Objects
 -------
 
 - Contains a collection of key:value pairs, where keys are unique
     within a given object.
-
 - Similar to a hash table, but can contain a more complex series of
     nested arrays and PSCustomObjects.
-
-- Objects are represented in JSON by opening and closing squiggly
-    braces: **{}**
-
-- The JSON equivalent is often represented generically in PowerShell
-    as: **\[PSCustomObject\]@{}**
-
+- Often represented in PowerShell as: `[PSCustomObject]@{}`
+- Represented in JSON by opening and closing braces: `{}`
 - Type
-
   - The type of object. For example:
-
     -   An array is type \"Object\" with a BaseType of
  \"System.Array\".
-
     -   A string is type \"String\" with a BaseType of
  \"System.Object\".
-
   - The type of object contained in a variable can be used with the
         syntax **\$variable.gettype()**
-
 - Members
-
   - Methods
-
-    -   Dereference operator example: \$objectVariable.methodName()
-
     -   Actions you can perform on or with the object.
-
     -   For example: System.String supports the method \"Split\",
  which splits a value into multiple values in an array.
-
+    -   Dereference operator example: `$objectVariable.methodName()`
     -   Typing **\$variable = \"These Words\"** then typing
  **\$variable.split(\" \")** splits on the spaces in the
  string and returns an array with the two values \"These\"
  and \"Words\".
-
     -   Specifying the method name **without the parenthesis** will
  give you the available **method overload definitions**
  instead of processing the method. This can tell you what
  parameter sets are accepted by the method.
-
     -   For example:
-
- -   \$objectVariable.methodName
-
- -   \[System.Environment\]::GetEnvironmentVariable
-
+        -   \$objectVariable.methodName
+        -   \[System.Environment\]::GetEnvironmentVariable
   - Properties
-
     -   Dereference operator example: \$objectVariable.propertyName
-
     -   Information about an object. For example:
-
- -   System.Array has the property \"Length\". So using
+    -   System.Array has the property \"Length\". So using
      **\$arrayVariable.Length** will return the number of
      values in the array.
-
     -   Properties can be retrieved like so:
-
- -   From a variable containing one or more objects:
+    -   From a variable containing one or more objects:
      **\$objectVariable.propertyName**
-
- -   From a single object in a variable containing several
+    -   From a single object in a variable containing several
      objects (as an array):
      **\$objectVariable\[0\].propertyName**
-
- -   From output of a command:
+    -   From output of a command:
      **(Get-SomethingThatReturnsObjects).propertyName**
-
- -   From sub-properties:
+    -   From sub-properties:
      **\$objectVariable.propertyName.subPropertyName**
-
-- Properties and Methods for an Object contained in a variable can be
+  - Properties and Methods for an Object contained in a variable can be
     obtained with the syntax **\$variable \| Get-Member**
-
-- Analogy using a **bicycle**
-
-  - The type could be \"Bicycle\" or \"Bicycle.MountainBike\"
-
-  - Some properties would be its color, the last time it was ridden,
+  - Analogy using a **bicycle**
+    - The type could be \"Bicycle\" or \"Bicycle.MountainBike\"
+    - Some properties would be its color, the last time it was ridden,
         and the number of gears it has (Color, LastRideTime, and
         NumberOfGears).
-
-  - Some methods could be PedalBike, Disassemble, SwapWheels, or
+    - Some methods could be PedalBike, Disassemble, SwapWheels, or
         SellBike.
-
-  - Referencing and manipulating this hypothetical object:
-
-    -   Assign object reference to a variable: **\$objectVar =
+    - Referencing and manipulating this hypothetical object:
+      -   Assign object reference to a variable: **\$objectVar =
  Get-FitnessObject --Name \"MountainBike\"**
-
-    -   Find out all of the methods and properties of the object:
+      -   Find out all of the methods and properties of the object:
  **\$objectVar \| Get-Member**
-
-    -   Reference a property of the object: **\$objectVar.Color**
-
-    -   Disassemble the object: **\$objectVar.Disassemble(0,5)**
+      -   Reference a property of the object: **\$objectVar.Color**
+      -   Disassemble the object: **\$objectVar.Disassemble(0,5)**
 
 Assignment Operators
 --------------------
 
 Placed between a variable and one or more values in order to assign or
-modify the variable\'s value.
+modify the variable\'s value.  After the entire command to the right of the assignment operator generates output, the variable is assigned to reference that output.  This is important to remember when piping is used.
 
-Generic Example: \$variable = \"someStringValue\"
+Generic Example: `$variable = "someStringValue"`
 
 | Operation          | Operator | Effect                             |
 |----|----|----|
@@ -870,6 +896,9 @@ Virtual Machine Name
 
 - \[ValidatePattern(\"\^(\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9-\]{0,13}\[a-zA-Z0-9\])\$\")\]
 
+Scripts
+===================
+
 Defining Parameters
 -------------------
 
@@ -950,9 +979,6 @@ Param (
 )
 ```
 
-Miscellaneous
-=============
-
 \#Requires
 ----------
 
@@ -1015,75 +1041,8 @@ New-AzResourceGroup @params
 #endregion
 ```
 
-Calling Non-PowerShell Commands
--------------------------------
-
-To call a command line-style command, such as a git command or an
-executable, use the ampersand: **&**
-
-`& git config --system --list`
-
-`& "C:\folder\filename.exe" /SilentInstall /NoRestart`
-
-You can also pipe this to Out-Null to force PowerShell to wait until the
-operation completes:
-
-`& $uninstallFile /VERYSILENT /NORESTART | Out-Null`
-
-Backtick/Grave Accent
----------------------
-
-- Place at end of current line for line continuation. (e.g.
-    Get-Service \| \`)
-
-- Force literal character to be special in a literal string. (e.g. \$a
-    = 'The variable value is \`\$variableName')
-
-- Force special character to be literal in an expandable string. (e.g.
-    \$a = "The variable name is \`\$variableName")
-
-  - \`0 = Null
-
-  - \`a = Alert
-
-  - \`b = Backspace
-
-  - \`f = Form feed
-
-  - \`n = New line (Advances to beginning of next line)
-
-  - \`r = Carriage return (Returns to beginning of current line)
-
-  - \`t = Horizontal tab
-
-  - \`v = Vertical tab
-
-Stop Parsing
-------------
-
-Used to temporarily stop parsing PowerShell syntax, such as when special
-characters to external programs.
-
-Syntax is: \--%
-
-Parsing is halted until the next NewLine or Pipe character
-
-\#This fails because "CI" isn't a PowerShell command:
-
-`icacls X:\\VMS /grant Dom\\HVAdmin:(CI)F`
-
-\#This succeeds because \--% stops PowerShell parsing:
-
-`Icacls X:\VMS --% /grant Dom\HVAdmin:(CI)F`
-
-Get Culture and Parse DateTime 
-------------------------------
-
-\$EnAu =
-\[System.Globalization.CultureInfo\]::GetCultures("AllCultures") \|
-Where-Object displayName -match 'Australia'
-
-\$parsedCultureDate = \[DateTime\]::Parse('17/06/2018', \$EnAu)
+Other PowerShell 
+=================
 
 Command Reference
 -----------------
@@ -1160,7 +1119,7 @@ CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parame
 - ValueFromPipeline=$true
 - ValueFromPipelineByPropertyName=$true
 
-### Variables
+### Variable Commands
 - $_ = Current Object
 - $using:<variablename> passes a variable into an Invoke-Command command
 - $MyVar = 12345
@@ -1201,6 +1160,28 @@ CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parame
 - Return:  Break current loop entirely and return to calling scope.
 - Exit:  Break everything, including calling scope.
 
+### Array Cmdlets
+- Initialize/Clear:  $a = @()
+- Set:  $a = @("ABC", 1.2, (get-date))
+- Display all:  $a
+- Retrieve value:  $a[2]
+- Retrieve multiple values:  $a[1,2,6]
+- Retrieve range of values:  $a[0..7]
+- Add to:  $a += @("Value")
+- Change item:  $a[0] = "DEF"
+- Compare to array:
+- If ( $test –in @('compare1','compare2') { <output if $test matches one of the compare items in the array> }
+
+### Hash Table Cmdlets
+- Initialize/Clear:  $Hash = @{}
+- Set:  $Hash = @{ UserID = "MikeB"; "Phone Number" = "555-555-1234"
+- Retrieve:  $Hash["UserID"]
+- Add to:  $Hash += @{UPN = "Mike@contoso.com"}
+- Change Value:  $Hash["UserID"] = "MikeB"
+- Display:  $Hash
+- [Ordered]: Used before "@" to denote that order should stay as defined
+- ForEach-Object:  Use $HashVariable.GetEnumerator() | ForEach-Object {} to crawl through a hash table's entries like you would an array.
+
 ### Drives
 - Cert: Certificate Store
 - Env: Environment Variables
@@ -1221,21 +1202,9 @@ CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parame
 - Logical:  -and –or –not
 - Compound:  
 - ++ 
-- -- 
+- \-- 
 - +=
 - Get-Random
-
-### Arrays
-- Initialize/Clear:  $a = @()
-- Set:  $a = @("ABC", 1.2, (get-date))
-- Display all:  $a
-- Retrieve value:  $a[2]
-- Retrieve multiple values:  $a[1,2,6]
-- Retrieve range of values:  $a[0..7]
-- Add to:  $a += @("Value")
-- Change item:  $a[0] = "DEF"
-- Compare to array:
-- If ( $test –in @('compare1','compare2') { <output if $test matches one of the compare items in the array> }
 
 ### Formatting and Format-Related
 - Format-List
@@ -1263,16 +1232,6 @@ String contents go here
 - **$MyInvocation.InvocationName**: Gives name of current Function
 - **$variable.psobject.properties** to get psobject properties
 - **Some-Cmdlet 5>.\output.txt** Redirects stream 5 (debug) output to "output.txt"
-
-### Hash Tables
-- Initialize/Clear:  $Hash = @{}
-- Set:  $Hash = @{ UserID = "MikeB"; "Phone Number" = "555-555-1234"
-- Retrieve:  $Hash["UserID"]
-- Add to:  $Hash += @{UPN = "Mike@contoso.com"}
-- Change Value:  $Hash["UserID"] = "MikeB"
-- Display:  $Hash
-- [Ordered]: Used before "@" to denote that order should stay as defined
-- ForEach-Object:  Use $HashVariable.GetEnumerator() | ForEach-Object {} to crawl through a hash table's entries like you would an array.
 
 ### Input/Output
 - Read-Host (prompted input)
@@ -1344,7 +1303,76 @@ String contents go here
 module installed. If you are using the older AzureRM module, you would
 replace \"-az\" with \"-Az\" in each command.
 
-Part 2: JSON
+Other
+-------------------------------
+
+### Calling Non-PowerShell Commands
+
+To call a command line-style command, such as a git command or an
+executable, use the ampersand: **&**
+
+`& git config --system --list`
+
+`& "C:\folder\filename.exe" /SilentInstall /NoRestart`
+
+You can also pipe this to Out-Null to force PowerShell to wait until the
+operation completes:
+
+`& $uninstallFile /VERYSILENT /NORESTART | Out-Null`
+
+### Backtick/Grave Accent
+
+- Place at end of current line for line continuation. (e.g.
+    Get-Service \| \`)
+
+- Force literal character to be special in a literal string. (e.g. \$a
+    = 'The variable value is \`\$variableName')
+
+- Force special character to be literal in an expandable string. (e.g.
+    \$a = "The variable name is \`\$variableName")
+
+  - \`0 = Null
+
+  - \`a = Alert
+
+  - \`b = Backspace
+
+  - \`f = Form feed
+
+  - \`n = New line (Advances to beginning of next line)
+
+  - \`r = Carriage return (Returns to beginning of current line)
+
+  - \`t = Horizontal tab
+
+  - \`v = Vertical tab
+
+### Stop Parsing
+
+Used to temporarily stop parsing PowerShell syntax, such as when special
+characters to external programs.
+
+Syntax is: \--%
+
+Parsing is halted until the next NewLine or Pipe character
+
+\#This fails because "CI" isn't a PowerShell command:
+
+`icacls X:\\VMS /grant Dom\\HVAdmin:(CI)F`
+
+\#This succeeds because \--% stops PowerShell parsing:
+
+`Icacls X:\VMS --% /grant Dom\HVAdmin:(CI)F`
+
+### Get Culture and Parse DateTime 
+
+\$EnAu =
+\[System.Globalization.CultureInfo\]::GetCultures("AllCultures") \|
+Where-Object displayName -match 'Australia'
+
+\$parsedCultureDate = \[DateTime\]::Parse('17/06/2018', \$EnAu)
+
+JSON
 ============
 
 Introduction
@@ -1375,7 +1403,7 @@ programmatically creating or updating an ARM template.
 |$PeeringResource = [PSCustomObject]@{  <br>&nbsp;&nbsp;&nbsp;&nbsp;type    = "Microsoft.Network/virtualNetworks/virtualNetworkPeerings"  <br>&nbsp;&nbsp;&nbsp;&nbsp;name    = "[concat(variables('vnetName'), '/', variables('peeringName'))]"  <br>&nbsp;&nbsp;&nbsp;&nbsp;apiVersion = "2018-01-01"  <br>&nbsp;&nbsp;&nbsp;&nbsp;scale      = $null  <br>&nbsp;&nbsp;&nbsp;&nbsp;properties = [PSCustomObject]@{  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;RemoteVirtualNetwork       = [PSCustomObject]@{  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;id                     = "[parameters('removeVNetId')]"  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;allowVirtualNetworkAccess  = $true  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;allowForwardedTraffic      = $false  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;allowGatewayTransit        = $false  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;useRemoteGateways          = $false  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;remoteAddressSpace         = [PSCustomObject]@{  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;addressPrefixes        = @(  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"[variables('remoteAddressPrefix1')]"  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)  <br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}  <br>&nbsp;&nbsp;&nbsp;&nbsp;}  <br>&nbsp;&nbsp;&nbsp;&nbsp;dependsOn = @()}|{<br>&nbsp;&nbsp;&nbsp;&nbsp;"type":&nbsp;"Microsoft.Network/virtualNetworks/virtualNetworkPeerings&nbsp;",<br>&nbsp;&nbsp;&nbsp;&nbsp;"name":&nbsp;"[concat(variables('vnetName'),&nbsp;'/',&nbsp;variables('peeringName'))]",<br>&nbsp;&nbsp;&nbsp;&nbsp;"apiVersion":&nbsp;"2018-01-01",<br>&nbsp;&nbsp;&nbsp;&nbsp;"scale":&nbsp;null,<br>&nbsp;&nbsp;&nbsp;&nbsp;"properties":&nbsp;{<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"RemoteVirtualNetwork":&nbsp;&nbsp;{<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"id":&nbsp;"[parameters('removeVNetId')]"<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;},<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"allowVirtualNetworkAccess":&nbsp;true<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"allowForwardedTraffic":&nbsp;false<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"allowGatewayTransit":&nbsp;false<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"useRemoteGateways":&nbsp;false<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"remoteAddressSpace":&nbsp;{<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"addressPrefixes":&nbsp;[<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"[variables('remoteAddressPrefix1')]"<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;]<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;}<br>&nbsp;&nbsp;&nbsp;&nbsp;}<br>&nbsp;&nbsp;&nbsp;&nbsp;"dependsOn"&nbsp;=&nbsp;[]<br>}
 |
 
-Part 3: Git
+Git
 ===========
 
 Git Principles

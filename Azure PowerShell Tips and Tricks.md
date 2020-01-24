@@ -1,0 +1,68 @@
+Table of Contents
+=================
+
+[Azure DevOps Pipelines](#azure-devops-pipelines)
+
+[Azure Policy](#azure-policy)
+
+Azure DevOps Pipelines
+----------------------
+
+### Set Current Folder for Scripts on Build Agents
+If you have a pipeline that generates files that later tasks will read, and want to ensure that they agree on where those files reside locally on a build agent, you can use the built-in variables to pass a given path to your scripts via their params.
+
+Some common built-in variables and the paths they refer to are:
+|Variable Name|Path|
+|---|---|
+|Agent.BuildDirectory|c:\agent_work\1|
+|Agent.HomeDirectory|c:\agent|
+|Build.ArtifactStagingDirectory|c:\agent_work\1\a|
+|Build.BinariesDirectory|c:\agent_work\1\b|
+|Build.Repository.LocalPath|c:\agent_work\1\s|
+|Build.SourcesDirectory|c:\agent_work\1\s|
+|Build.StagingDirectory|c:\agent_work\1\a|
+|Common.TestResultsDirectory|c:\agent_work\1\TestResults|
+|System.DefaultWorkingDirectory|c:\agent_work\1\s|
+
+In your scripts you'll include a parameter that'll accept the path from the pipeline.  For example:
+`params ( $folderPath )
+
+And in your PowerShell or Azure PowerShell task, you'll pass the value of the variable to the parameter.  For example:
+`-folderPath $(Build.StagingDirectory)`
+
+### Skip Interactive Prompts
+If you have a PowerShell command in your pipeline that fails because the session is not interactive, you can typically add the following to the command to force it to run:
+
+`-Force -Confirm:$false`
+
+### Dynamically Assign Values to Pipeline Variables During Pipeline Execution
+One excellent security practice is to keep keys/secrets stored in a Key Vault, and have your build dynamically access them when it runs, passing that value to successive tasks.  This avoids the need to store sensitive information in the code or the release definition's variables.  The following sample script reaches out to key vault "sasstoragejfiewodyshfiweh", grabs the current value stored in the secret named "AppSecretKey", and then creates a release variable named "secretString" and assigns it that value.  Subsequent tasks during that run of the release will have access to that variable to access its value.
+```
+param (
+    $secretName = "AppSecretKey",
+    $keyVaultName = "sasstoragejfiewodyshfiweh"
+)
+$secretKey = (Get-AzureKeyVaultSecret -VaultName $keyVaultName -Name $secretName).SecretValueText
+Write-Host "##vso[task.setvariable variable=sasString]$secretKey"
+```
+
+Azure Policy
+------------
+
+### Update the values assigned to a policy definition that's assigned to a policy set (initiative)
+In this short example, we have a Policy Set (Initiative) with a display name of "My Policy Set Display Name".  This policy set has several policy definitions assigned to it, and we need to modify the values provided to the parameter for one of these assigned policies within the set.  In this particular case, to update the value of the "listOfResourceTypesAllowed" with an array containing resource types.
+```
+$myArr = @(
+    "Microsoft.Compute/virtualMachines",
+    "Microsoft.Compute/disks",
+)
+Connect-AzAccount
+(Get-AzSubscription)[0] | Select-AzSubscription
+$policySetToChange = (Get-AzPolicySetDefinition | Where-Object { $_.Properties.DisplayName -eq "My Policy Set Display Name" })[0]
+$policySetToChange.Properties.policyDefinitions[0].parameters.listOfResourceTypesAllowed.value = $myArr
+$policyDefinitions = $policySetToChange.Properties.policyDefinitions | ConvertTo-Json -Depth 100
+Set-AzPolicySetDefinition -Id $policySetToChange.ResourceId -PolicyDefinition $policyDefinitions
+```
+Note that we're assuming that the definition we want to change will be at index 0.  Normally we'd check first or, better yet, add some logic to select the correct definition based on one of its properties.
+
+As a side note:  This list of allowed resources is short for demo purposes.  In real life, allowing only these two resources would likely leave you with an unusable subscription if the policy has a Deny effect.

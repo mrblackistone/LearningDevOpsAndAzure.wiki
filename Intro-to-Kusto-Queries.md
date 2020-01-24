@@ -462,11 +462,11 @@ AzureActivity
 
 ### **split**
 
-Example:  `TableName | SplitOutput = split(Path, "\\")`
+Example:  `TableName | extend SplitOutput = split(Path, "\\")`
 - Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
 - In the above example a double reverse solidus (backslash) is used because it is a control character and must be escaped with a second reverse solidus.  With regular non-control characters, this is not required:
 
-Example:  `TableName | SplitOutput = split(URI, ".")`
+Example:  `TableName | extend SplitOutput = split(URI, ".")`
 
 ### Miscellaneous String Operators
 Examples:

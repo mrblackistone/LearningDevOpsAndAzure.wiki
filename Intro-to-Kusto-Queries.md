@@ -1,11 +1,20 @@
 # Table of Contents
-1. Introduction
-2. Tabular Expression Statements
-3. Common Data Transformation Operators
-4. Scalar Operators
-5. Advanced Expressions - Tabular and Setup
-6. Appendix - Data Types
-7. Appendix - Example Queries
+
+[1. Introduction](#introduction)
+
+[2. Tabular Expression Statements](#tabular-expression-statements)
+
+[3. Common Data Transformation Operators](#common-data-transformation-operators)
+
+[4. Scalar Operators](#scalar-operators)
+
+[5. Advanced Expressions - Tabular and Setup](#advanced-expressions-tabular-and-setup)
+
+[6. Advanced Expressions - Log Searches](#advanced-expressions-log-searches)
+
+[7. Appendix - Data Types](#appendix-data-types)
+
+[8. Appendix - Example Queries](#appendix-example-queries)
 
 # Introduction
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).

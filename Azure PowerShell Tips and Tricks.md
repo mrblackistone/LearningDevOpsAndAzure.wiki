@@ -12,6 +12,7 @@ Azure DevOps Pipelines
 If you have a pipeline that generates files that later tasks will read, and want to ensure that they agree on where those files reside locally on a build agent, you can use the built-in variables to pass a given path to your scripts via their params.
 
 Some common built-in variables and the paths they refer to are:
+
 |Variable Name|Path|
 |---|---|
 |Agent.BuildDirectory|c:\agent_work\1|
@@ -44,6 +45,31 @@ param (
 )
 $secretKey = (Get-AzureKeyVaultSecret -VaultName $keyVaultName -Name $secretName).SecretValueText
 Write-Host "##vso[task.setvariable variable=sasString]$secretKey"
+```
+
+### Pass Values to Other Tasks From ARM Deployment Output
+
+1. Ensure your ARM template has an output defined.
+2. Ensure the Azure Resource Group Deployment task has a variable name defined.  This is found near the bottom of the task setup pane:
+
+![](https://github.com/mrblackistone/LearningDevOps/raw/master/images/ARMTaskOutputVariable.png)
+
+3. Use the inline PowerShell task to grab the output object from the variable, extract a specific value, and pass that value back into the pipeline as another variable:
+
+```powershell
+# First, use a 'here string' to get the output from the pipeline, as passed to
+# it by the Azure Resource Group Deployment task.
+$InputObjectJson = @"
+$(ARMOutput)
+"@
+
+# Then convert from JSON to a PSCustomObject
+$InputObject = $InputObjectJson | ConvertFrom-Json
+
+# Finally, set a new pipeline variable (named "variableNamToSetInPipeline" in this example)
+# and set its value to the value of the "WebServicePlanResourceId" output that was set in the ARM template.
+Write-Host "##vso[task.setvariable variable=variableNameToSetInPipeline]$($InputObject.WebServicePlanResourceId.value)"
+
 ```
 
 Azure Policy

@@ -1,9 +1,17 @@
 Table of Contents
 =================
 
+[Reserved Names](#reserved-names)
+
 [Azure DevOps Pipelines](#azure-devops-pipelines)
 
 [Azure Policy](#azure-policy)
+
+Reserved Names
+----------------------
+Before you get started, you should be aware that certain names are reserved and not available for use.
+- Key Vault - You may not use the name "bin" as the name of a secret.  This is a reserved folder name in IIS, so the underlying software will cause errors to occur if you attempt to use it.
+- Azure DevOps Pipelines - Variables - You may not use the name "path" as the name of a variable when dealing with PowerShell tasks, as this will result in errors.
 
 Azure DevOps Pipelines
 ----------------------
@@ -15,6 +23,7 @@ Some common built-in variables and the paths they refer to are:
 
 |Variable Name|Path|
 |---|---|
+|**System.DefaultWorkingDirectory**|**c:\agent_work\1\s**|
 |Agent.BuildDirectory|c:\agent_work\1|
 |Agent.HomeDirectory|c:\agent|
 |Build.ArtifactStagingDirectory|c:\agent_work\1\a|
@@ -23,13 +32,16 @@ Some common built-in variables and the paths they refer to are:
 |Build.SourcesDirectory|c:\agent_work\1\s|
 |Build.StagingDirectory|c:\agent_work\1\a|
 |Common.TestResultsDirectory|c:\agent_work\1\TestResults|
-|System.DefaultWorkingDirectory|c:\agent_work\1\s|
 
 In your scripts you'll include a parameter that'll accept the path from the pipeline.  For example:
 `params ( $folderPath )
 
 And in your PowerShell or Azure PowerShell task, you'll pass the value of the variable to the parameter.  For example:
 `-folderPath $(Build.StagingDirectory)`
+
+...or...
+
+`-folderPath "$(System.DefaultWorkingDirectory)/_CoreCodebase/PowerShell/Tools"`
 
 ### Skip Interactive Prompts
 If you have a PowerShell command in your pipeline that fails because the session is not interactive, you can typically add the following to the command to force it to run:
@@ -66,7 +78,7 @@ $(ARMOutput)
 # Then convert from JSON to a PSCustomObject
 $InputObject = $InputObjectJson | ConvertFrom-Json
 
-# Finally, set a new pipeline variable (named "variableNamToSetInPipeline" in this example)
+# Finally, set a new pipeline variable (named "variableNameToSetInPipeline" in this example)
 # and set its value to the value of the "WebServicePlanResourceId" output that was set in the ARM template.
 Write-Host "##vso[task.setvariable variable=variableNameToSetInPipeline]$($InputObject.WebServicePlanResourceId.value)"
 

@@ -1,17 +1,18 @@
 Table of Contents
 =================
 
-[Reserved Names](#reserved-names)
+[Reserved and Controlled Names](#reserved-and-controlled-names)
 
 [Azure DevOps Pipelines](#azure-devops-pipelines)
 
 [Azure Policy](#azure-policy)
 
-Reserved Names
+Reserved and Controlled Names
 ----------------------
-Before you get started, you should be aware that certain names are reserved and not available for use.
+Before you get started, you should be aware that certain names or strings are reserved and not available for use, or are controlled and will be handled differently.
 - Key Vault - You may not use the name "bin" as the name of a secret.  This is a reserved folder name in IIS, so the underlying software will cause errors to occur if you attempt to use it.
 - Azure DevOps Pipelines - Variables - You may not use the name "path" as the name of a variable when dealing with PowerShell tasks, as this will result in errors.
+- Azure DevOps Pipelines - GUIDs - Strings consisting of a pattern matching thata of a GUID are automatically masked like secrets in Azure DevOps Pipeline output.  This is very frustrating and can make troubleshooting significantly harder.  In order to view the value of the string that's been masked, you can us an output command and the .ToCharArray() method.  For example:  `Write-Output $stringifiedGuid.ToCharArray()`
 
 Azure DevOps Pipelines
 ----------------------

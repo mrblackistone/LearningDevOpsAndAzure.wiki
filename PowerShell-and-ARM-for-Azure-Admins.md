@@ -77,7 +77,7 @@ Table of Contents
 
 [4.1.2 Powershell Modules](#powershell-modules)
 
-[4.1.3 Miscelleneous Powerful/Useful Commands](#miscellaneous-powerful/useful-commands)
+[4.1.3 Miscellaneous Powerful/Useful Commands](#miscellaneous-powerful/useful-commands)
 
 [4.1.4 Parameters](#parameters)
 
@@ -1078,7 +1078,7 @@ Command Reference
 - Unregister-PSRepository
 
 ### Miscellaneous Powerful/Useful Commands
-CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parameters like WhatIf and Confirm for your function which would not normally have them.
+- CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parameters like WhatIf and Confirm for your function which would not normally have them.
 - Get-ExecutionPolicy
 - Set-ExecutionPolicy RemoteSigned
 - Get-Member: Get all properties and methods for another Cmdlet or object. Example: Get-Service | Get-Member or $c | Get-Member
@@ -1091,6 +1091,14 @@ CmdletBinding(SupportsShouldProcess=$true)]:  Provides access to extended parame
 - Single Dot (.):  Send/Receive variables with called script
 - Out-Null:  When a command is piped to this, output is suppressed
 - Send-MailMessage
+- To get PowerShell working on a new Azure VM, so you can install az modules:
+```
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+Install-PackageProvider -name nuget -MinimumVersion 2.8.5.208 -Force
+Get-PackageProvider -ListAvailable
+Register-PSRepository -Default
+Install-Module Az
+```
 
 ### Parameters
 - -WhatIf

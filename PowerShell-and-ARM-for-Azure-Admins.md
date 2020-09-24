@@ -355,6 +355,7 @@ Common Operators in PowerShell
         modularity, where each script does a single thing, but they can
         work together.
   - Example: . .\\otherScript.ps1
+  - Example: . C:\\MyScripts\\SomeOtherScript.ps1
 
 - Static Member operator is a double colon: `::`
   - Static members can be called without instantiating an instance

@@ -7,6 +7,8 @@ Table of Contents
 
 [Azure Policy](#azure-policy)
 
+[ARM Templates](#arm-templates)
+
 Reserved and Controlled Names
 ----------------------
 Before you get started, you should be aware that certain names or strings are reserved and not available for use, or are controlled and will be handled differently.
@@ -105,3 +107,39 @@ Set-AzPolicySetDefinition -Id $policySetToChange.ResourceId -PolicyDefinition $p
 Note that we're assuming that the definition we want to change will be at index 0.  Normally we'd check first or, better yet, add some logic to select the correct definition based on one of its properties.
 
 As a side note:  This list of allowed resources is short for demo purposes.  In real life, allowing only these two resources would likely leave you with an unusable subscription if the policy has a Deny effect.
+
+ARM Templates
+-------------
+
+### Enable Diagnostics on a Resource via ARM Template
+
+This example is for a Virtual Network, but will work for any resource that supports sending diagnostic logs to Log Analytics.  This can also be used for sending logs to a storage account.
+
+Add this child resource to the parent Microsoft.Network/virtualNetworks resource.  This "resources" block is nested in the parent's object block.
+```
+"resources": [
+                {
+                    "name": "[concat(parameters('virtualNetworkName'), '/Microsoft.Insights/', parameters('diagnosticSettingName'))]",
+                    "type": "Microsoft.Network/virtualNetworks/providers/diagnosticSettings",
+                    "apiVersion": "2017-05-01-preview",
+                    "location": "[resourceGroup().name]",
+                    "dependsOn": [
+                        "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+                    ],
+                    "properties": {
+                        "metrics": [
+                            {
+                                "category": "AllMetrics",
+                                "enabled": true,
+                                "retentionPolicy": {
+                                    "enabled": true,
+                                    "days": 0
+                                }
+                            }
+                        ],
+                        "workspaceId": "[parameters('logAnalyticsWorkspaceResourceId')]",
+                        "storageAccountId": "[parameters('storageAccountResourceId')]"
+                    }
+                }
+            ],
+```

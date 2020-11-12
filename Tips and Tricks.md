@@ -111,7 +111,113 @@ As a side note:  This list of allowed resources is short for demo purposes.  In 
 ARM Templates
 -------------
 
-### Enable Diagnostics on a Resource via ARM Template
+## Clean Parameterization of Repeated Properties
+When generalizing a template for broad use across a variety of scenarios, one is likely to run into a situation where the parameters file and/or the ARM template becomes overly large and hard to use.  But you can avoid this through a combination of the copyIndex() function and flat objects containing just the values that might vary.
+
+To implement this solution, you must first identify which values may change for each object in a given property, and make a list.  Then, in your parameters file, you'll create a single value of type "array", containing one or more objects.  These objects will contain only key:value pairs for each of the variable values you noted.  You do not need to repeatedly provide the structure of the overall property's object that will be used in the ARM template.
+
+Then you will update the property in your ARM template, changing it from type "array" to type "object", and use the copyIndex() function to reference the values from each of the objects defined in your parameters file.  This all sounds complex, but is very easy once you see it in an example:
+
+In this example, we are allowing the user of our template to define one or more frontEnds for an Application Gateway.  Normally, in the ARM template, you would have several objects:
+```
+"frontendIPConfigurations": [
+    {
+        "name": "frontEndIpConfiguration1",
+        "properties": {
+            "PublicIPAddress": {
+                "id": "[resourceId(parameters('pip1ResourceGroup'), 'Microsoft.Network/publicIPaddresses', parameters('pip1Name'))]"
+            }
+        }
+    },
+    {
+        "name": "frontEndIpConfiguration2",
+        "properties": {
+            "PublicIPAddress": {
+                "id": "[resourceId(parameters('pip2ResourceGroup'), 'Microsoft.Network/publicIPaddresses', parameters('pip2Name'))]"
+            }
+        }
+    }
+]
+```
+
+...or, instead, you might define the above in your parameters file like this:
+```
+"frontendIPConfigurations": {
+    "value": [
+        {
+            "name": "frontEndIpConfiguration1",
+            "properties": {
+                "PublicIPAddress": {
+                    "id": "[resourceId(parameters('pip1ResourceGroup'), 'Microsoft.Network/publicIPaddresses', parameters('pip1Name'))]"
+                }
+            }
+        },
+        {
+            "name": "frontEndIpConfiguration2",
+            "properties": {
+                "PublicIPAddress": {
+                    "id": "[resourceId(parameters('pip2ResourceGroup'), 'Microsoft.Network/publicIPaddresses', parameters('pip2Name'))]"
+                }
+            }
+        }
+    ]
+}
+```
+
+...and then reference it in the ARM template, like so:
+```
+"frontEndIpConfigurations": "[parameters('frontEndIpConfigurations')]"
+```
+
+But either solution means you are repeating the same structure over and over again, making either the template or the parameters file harder to read and update.
+
+Instead, you can define a value in your parameters value like so:
+```
+"frontEndIpConfigs": {
+    "value": [
+        {
+            "name": "FrontEndConfig1",
+            "pipRg": "ResourceGroup1",
+            "pipName": "PublicIP1"
+        },
+        {
+            "name": "FrontEndConfig2",
+            "pipRg": "ResourceGroup2",
+            "pipName": "PublicIP2"
+        },
+        {
+            "name": "FrontEndConfig3",
+            "pipRg": "ResourceGroup3",
+            "pipName": "PublicIP3"
+        }
+    ]
+}
+```
+
+Notice that your parameters file is now easier to read, and contains only the information that might change, without introducing clutter by repeatedly defining the structure of each final object.
+
+You must then update your template, using the copyIndex() function to reduce clutter:
+```
+"properties": {
+    "copy": [
+        {
+            "name": "frontendIPConfigurations",
+            "count": "[length(parameters('frontEnds'))]",
+            "input": {
+                "name": "[parameters('frontEndIpConfigs')[copyIndex('frontendIPConfigurations')].name]",
+                "properties": {
+                    "PublicIPAddress": {
+                        "id": "[resourceId(parameters('frontEndIpConfigs')[copyIndex('frontendIPConfigurations')].pipRg, 'Microsoft.Network/publicIPaddresses', parameters('frontEndIpConfigs')[copyIndex('frontendIPConfigurations')].pipName)]"
+                    }
+                }
+            }
+        }
+    ]
+}
+```
+Notice now how both the parameters file and ARM template have a minimized structure, where no updates need to be made to the ARM template for this property, and where both the number of objects and values for those objects are easily reviewed and changed within the parameters file.
+
+## Enable Diagnostics on a Resource via ARM Template
 
 This example is for a Virtual Network, but will work for any resource that supports sending diagnostic logs to Log Analytics.  This can also be used for sending logs to a storage account.
 

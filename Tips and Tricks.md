@@ -215,7 +215,7 @@ You must then update your template, using the copyIndex() function to reduce clu
     ]
 }
 ```
-Notice now how both the parameters file and ARM template have a minimized structure, where no updates need to be made to the ARM template for this property, and where both the number of objects and values for those objects are easily reviewed and changed within the parameters file.
+Notice now how both the parameters file and ARM template have a minimized structure, where no updates need to be made to the ARM template for this property, and where both the number of objects and values for those objects are easily reviewed and changed within the parameters file.  Note also how the "copy" command takes the place of the name of the property, and the copy's name must be the same as the property being replaced.
 
 ## Enable Diagnostics on a Resource via ARM Template
 

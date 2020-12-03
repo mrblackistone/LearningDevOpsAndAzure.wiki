@@ -118,7 +118,7 @@ To implement this solution, you must first identify which values may change for 
 
 Then you will update the property in your ARM template, changing it from type "array" to type "object", and use the copyIndex() function to reference the values from each of the objects defined in your parameters file.  This all sounds complex, but is very easy once you see it in an example:
 
-In this example, we are allowing the user of our template to define one or more frontEnds for an Application Gateway.  Normally, in the ARM template, you would have several objects:
+In this example, we are allowing the user of our template to define one or more frontEnds for an Azure resource.  Normally, in the ARM template, you would have several objects:
 ```
 "frontendIPConfigurations": [
     {

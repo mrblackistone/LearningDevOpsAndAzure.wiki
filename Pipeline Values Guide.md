@@ -9,9 +9,11 @@ Table of Contents
 
 # Introduction
 
-In code-based build/release pipelines, part of the CI/CD process, values are used in many places.  Examples include the name of a VM, the resource group(s) an application will be deployed to, the size of a database, etc.  Further complicating matters is that some values may change based on another value, or may not be the same during each stage of a deployment pipeline (e.g. dev, test, qa, and production).
+In code-based build/release pipelines, part of the CI/CD process, values are used in many places.  Examples include the name of a VM, the resource group(s) an application will be deployed to, the size of a database, host many data drives a VM will have, etc.  Further complicating matters is that some values may change based on another value, or may not be the same during each stage of a deployment pipeline (e.g. dev, test, qa, and production).
 
-For those new to code-based deployment pipelines, this variety of options available, and potential complexity of tracking where values are stored, can be overwhelming.  Whether to use pipeline variables, ARM template parameters, ARM template variables, hard-coded values in templates or scripts themselves, and other options can make simple tasks seem more complex than they need to be.  In this article, you will be better informed regarding the options available to you and when you should use each option, if at all, based on the properties of any given value and the nature of your deployments.
+For those new to code-based deployment pipelines, the variety of options available, and potential complexity of tracking where values are stored, can be overwhelming.  Whether to use pipeline variables, ARM template parameters, ARM template variables, hard-coded values in templates or scripts themselves, ARM parameter files, default values, and other options can make simple tasks seem more complex than they need to be.  In this article, you will be better informed regarding the options available to you and when you should use each option, if at all, based on the properties of any given value and the nature of your deployments.
+
+Optimally, all of the values you probably change will exist in a single location, in source control, so that your team knows that a change there will definitely apply everywhere it is expected.
 
 # Basic Value Handling
 
@@ -31,7 +33,11 @@ This section presents the more common and more easily implemented options, which
 |Anywhere|Likely|No|Pipeline variables or<br>Custom JSON file|
 |Anywhere|Unlikely|Yes|Pipeline variables or<br>Custom JSON file|
 
+## Default Values
 
+Where it makes sense, an application team should define default values in the parameters of their deployment scripts and ARM templates.  For example, it may make sense to have the default name of an Azure resource be the name of the application and deployment stage (e.g. myapp-dev), or to default a given VM template to a specific size.  However, you probably don't want to hard-code a default password into your scripts or ARM templates, as this presents a security risk.
+
+Regarding resource names, specifically, you should be cognizant of uniqueness limitations.  For instance, any resource (such as Key Vault or Storage Account) that has a public URI will need to be universally unique.  However, many other resources only need to have a unique name within a given resource group.
 
 ## Hard-coded Values
 

@@ -197,7 +197,9 @@ Then you use a PowerShell script in each stage of your release pipeline to extra
 .DESCRIPTION
     Used to parse a JSON file and create pipeline variables with the same names and values found in the file.
 .PARAMETER Path
-    Location of the JSON file this script will use to obtain values.  Variables and their values will either remain the same across the entire release, or will change from one environment (stage) to another.  Must be in the following format:
+    This can either be the file path of the JSON file this script will use to obtain values, or it can be a JSON-formatted string.
+    Variables and their values will either remain the same across the entire release, or will change from one environment (stage)
+    to another.  The contents of the file or the string must be in the following format:
     {
       "release": [
           {
@@ -207,7 +209,7 @@ Then you use a PowerShell script in each stage of your release pipeline to extra
       ],
       "env": [
           {
-              "name":"nameOfStage",
+              "name":"nameOfReleasePipelineStage",
               "variables": [
                   {
                       "name":"stage-specificVariableName",
@@ -232,6 +234,71 @@ param(
     [string]$Prefix
 )
 
+$schema = @'
+{
+  "definitions": {},
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "release",
+    "env"
+  ],
+  "properties": {
+    "release": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "value"
+              ]
+            }
+          }
+        },
+        "required": [
+            "name",
+            "variables"
+        ]
+      }
+    }
+  }
+}
+'@
+
 $Inputs = @()
 try {
     if(Test-Path "$Path")
@@ -243,6 +310,9 @@ try {
         $Json = @"
 $Path
 "@
+        try { Test-Json -Json $Json -Schema $schema -ErrorAction "Stop" }
+        catch [System.Management.Automation.CommandNotFoundException] { Write-Output "Test-Json cmdlet not found.  Skipping JSON validation." }
+        catch { throw "Invalid JSON provided to Path parameter.  Exiting." }
         $Json = $Json | ConvertFrom-Json
         $Inputs = foreach($key in (Get-Member -InputObject $Json -MemberType NoteProperty).Name)
         {

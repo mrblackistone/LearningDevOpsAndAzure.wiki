@@ -108,7 +108,7 @@ Some values are generated during the course of an ARM template deployment.  In o
 1. In the Azure Resource Group Deployment task, set an unused Pipeline Variable name in the Deployment Outputs field.  (e.g. ARMOutput)
 2. Follow this task with an inline PowerShell task, like so:
 
-```
+``` PowerShell
 $ARMInputs = @"
 $(ARMOutput)
 "@
@@ -127,9 +127,9 @@ You can also parse the JSON in an ARM parameters file directly...
 
 In this example, we pull a value from the relevant Parameters file, use that value and the "Stage" pipeline variable to obtain the correct, stage-specific value from Key Vault, and then set a new Pipeline Variable with its value.
 
-```
+``` PowerShell
 $stage = $(Stage)
-$content = Get-Content "$(System.DefaultWorkingDirectory)/_SBNA/ARM_Templates/Key Vault/keyvault.parameters.$Stage.json" | ConvertFrom-Json
+$content = Get-Content "$(System.DefaultWorkingDirectory)/_MyProject/ARM_Templates/Key Vault/keyvault.parameters.$Stage.json" | ConvertFrom-Json
 $keyVaultName = $content.parameters.keyVaultName.value
 
 $secretName = "sshKey-"$(Stage)
@@ -142,3 +142,147 @@ Write-Host "##vso[task.setvariable variable=sshKeyData]$sshKeyData"
 ## Custom JSON and Script
 
 The best option overall, for any values that are likely to change, or that change between release stages, is to set up a custom JSON file, and use a PowerShell script to parse that file, extract the relevant values, and create pipeline variables with those values.
+
+First, you set up a JSON file, as shown.  This file contains two arrays.  The first is an array of objects containing names and values for things that will remain the same through all stages of your release.  The second is an array of objects specific to individual stages.  In this example there are two values that remain unchanged throughout the entire release, named "keyVaultName" and "webAppPlanName".  Following this, in the environments section "env", there are two release stages named "dev" and "tst".  Each of these contain arrays of objects, just like the release array, consisting of names and values for things that are specific to each release stage.  In this example, the "webAppName" and the "pipelineServicePrincipalName".
+
+``` JSON
+{
+    "release": [
+        {
+            "name":"keyVaultName",
+            "value":"myapp-dev"
+        },
+        {
+            "name":"webAppPlanName",
+            "value":"myapp-dev"
+        }
+    ],
+    "env": [
+        {
+            "name":"dev",
+            "variables": [
+                {
+                    "name":"webAppName",
+                    "value":"myapp-dev"
+                },    
+                {
+                    "name":"pipelineServicePrincipalDisplayName",
+                    "value":"myapp-dev-deploy"
+                }
+            ]
+        },
+        {
+            "name":"tst",
+            "variables": [
+                {
+                    "name":"webAppName",
+                    "value":"myapp-test"
+                },    
+                {
+                    "name":"pipelineServicePrincipalDisplayName",
+                    "value":"myapp-tst-deploy"
+                }
+            ]
+        }
+    ]
+}
+```
+
+Then you use a PowerShell script in each stage of your release pipeline to extract the relevant values, and assign them to pipeline variables.
+
+``` PowerShell
+<#
+.SYNOPSIS
+    Used to parse a JSON file and create pipeline variables with the same names and values found in the file.
+.DESCRIPTION
+    Used to parse a JSON file and create pipeline variables with the same names and values found in the file.
+.PARAMETER Path
+    Location of the JSON file this script will use to obtain values.  Variables and their values will either remain the same across the entire release, or will change from one environment (stage) to another.  Must be in the following format:
+    {
+      "release": [
+          {
+              "name":"variableName",
+              "value":"variableValue"
+          }
+      ],
+      "env": [
+          {
+              "name":"nameOfStage",
+              "variables": [
+                  {
+                      "name":"stage-specificVariableName",
+                      "value":"stage-specificVariableValue"
+                  }
+              ]
+          }
+      ]
+    }
+.PARAMETER Environment
+    This is the name of the environment (stage) in the JSON file that the script should use to get stage-specific values.
+    Normally you'll want to simply pass $(Release.EnvironmentName) in the pipeline as the value for this script, and ensure your environment names match the environment names you used in the JSON file.
+.EXAMPLE
+    New-PipelineVariables -Environment $(Release.EnvironmentName) -Path "$(System.DefaultWorkingDirectory)/_myAppRepo/Variables/variables.json" -DebugMode -Prefix
+.NOTES
+#>
+[CmdletBinding(PositionalBinding=$false)]
+param(
+    [string]$Environment, #Pass $(Release.EnvironmentName) in the pipeline
+    [string]$Path,
+    [switch]$DebugMode,
+    [string]$Prefix
+)
+
+$Inputs = @()
+try {
+    if(Test-Path "$Path")
+    {
+        $variables =  Get-Content "$Path" | ConvertFrom-Json
+    }
+    else
+    {
+        $Json = @"
+$Path
+"@
+        $Json = $Json | ConvertFrom-Json
+        $Inputs = foreach($key in (Get-Member -InputObject $Json -MemberType NoteProperty).Name)
+        {
+            New-Object -TypeName PSCustomObject -Property @{
+                Name="$key"
+                Value="$($Json.$key.value)"
+            }
+        }
+    }
+} catch {
+    Write-Error "Value of path is: $Path"
+}
+function Set-PipelineVariables {
+    param(
+        $ValuePairs,
+        $Environment,
+        $Prefix
+    )
+    foreach($key in $ValuePairs)
+    {
+        Write-Output "##vso[task.setvariable variable=$(if($Prefix){$Prefix + $key.Name}else{$key.Name});]$($key.value)"
+        #Write-Host "##vso[task.setvariable variable=$($key.Name)]$($key.value)"
+        if($DebugMode)
+        {
+            Write-Output "Setting variable:: 
+            Name: $($Prefix + $key.Name)
+            Value: $($Prefix + $key.Value)
+            Environment: $Environment"
+        }
+    }
+}
+
+if($variables)
+{
+    Set-PipelineVariables -Environment $Environment -ValuePairs $variables.release 
+    Set-PipelineVariables -Environment $Environment -ValuePairs ($variables.env | Where {$_.name -eq "$environment"}).variables
+}
+else
+{
+    Set-PipelineVariables -Environment $Environment -ValuePairs $Inputs -Prefix $Prefix
+}
+```
+

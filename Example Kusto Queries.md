@@ -3,6 +3,8 @@ Table of Contents
 
 [Introduction](#introduction)
 
+[Basics](#basics)
+
 [Lookup Tables](#lookup-tables)
 
 [Accounts](#accounts)
@@ -15,6 +17,28 @@ Introduction
 ----------------------
 
 Intro
+
+Basics
+----------------------
+
+### Parsing property bags
+```
+//Count Azure activity events by event category
+AzureActivity
+| where TimeGenerated >= ago(1h)
+| extend ec = parse_json(Properties).eventCategory
+| summarize count() by tostring(ec)
+```
+In the example above, we use "extend" in case we need to reference the value of "eventCategory" multiple times.  This is because *parse_json* is a costly operation.
+
+```
+//Count Azure activity events by event category
+AzureActivity
+| where TimeGenerated >= ago(1h)
+| extend prop = parse_json(Properties)
+| summarize count() by tostring(prop.eventCategory)
+```
+Here we do the same as in the previous example, but instead of extending with the value of only one property in the property bag, we extend using the entire property bag.  This would be done if you need to repeatedly reference more than a single item within the property bag.
 
 Lookup Tables
 ----------------------

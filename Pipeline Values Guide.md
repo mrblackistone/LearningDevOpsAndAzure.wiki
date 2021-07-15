@@ -303,16 +303,16 @@ $Inputs = @()
 try {
     if(Test-Path "$Path")
     {
-        $variables =  Get-Content "$Path" | ConvertFrom-Json
+        try { Test-Json -Json $Json -Schema $schema -ErrorAction "Stop" }
+        catch [System.Management.Automation.CommandNotFoundException] { Write-Output "Test-Json cmdlet not found.  Skipping JSON validation." }
+        catch { throw "Invalid JSON provided to Path parameter.  Exiting." }
+$variables =  Get-Content "$Path" | ConvertFrom-Json
     }
     else
     {
         $Json = @"
 $Path
 "@
-        try { Test-Json -Json $Json -Schema $schema -ErrorAction "Stop" }
-        catch [System.Management.Automation.CommandNotFoundException] { Write-Output "Test-Json cmdlet not found.  Skipping JSON validation." }
-        catch { throw "Invalid JSON provided to Path parameter.  Exiting." }
         $Json = $Json | ConvertFrom-Json
         $Inputs = foreach($key in (Get-Member -InputObject $Json -MemberType NoteProperty).Name)
         {

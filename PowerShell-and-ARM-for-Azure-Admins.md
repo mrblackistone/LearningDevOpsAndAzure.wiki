@@ -123,6 +123,8 @@ Table of Contents
 
 [4.2.4 Get Culture and Parse DateTime](#get-culture-and-parse-datetime)
 
+[4.3 Efficient Coding](#efficient-coding)
+
 ---
 
 [5 JSON](#json)
@@ -1380,6 +1382,15 @@ Parsing is halted until the next NewLine or Pipe character
 Where-Object displayName -match 'Australia'
 
 \$parsedCultureDate = \[DateTime\]::Parse('17/06/2018', \$EnAu)
+
+Efficient Coding 
+----------------
+
+|Not Efficient|Efficient|Description|
+|-----|-----|-----|
+|1|2|3|
+|PS> <code>Some-Command \| Out-Null</code>|PS> <code>[Void]Some-Command</code><br>PS> <code>Some-Command > $null</code><br>PS> <code>Out-Null -InputObject {Some-Command}</code>|Piping to Out-Null in order to suppress output adds processing overhead.|
+|PS> <code>[Array]$myarr = @()</code><br>PS> <code>1..500000 \| Foreach-Object { $myarr += $_ }</code>|PS> <code>$myarrlist = [System.Collections.ArrayList]@()</code><br>PS> <code>1..500000 \| Foreach-Object { [void]$myarrlist.add($_) }</code>|Repeatedly adding objects to an array requires a new array of increasingly large size be created over and over again, because arrays cannot change in size once created.<br>An arraylist's add method is far more efficient for this purpose.  In this example [void] is used to supress output.|
 
 JSON
 ============

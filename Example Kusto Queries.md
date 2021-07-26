@@ -393,3 +393,22 @@ OneWeekNames
 | sort by IsResponding asc nulls last 
 | render barchart kind=default 
 ```
+
+Firewalls
+---------
+
+### Retrieve Rejected Destination URIs and Ports
+
+``` kusto
+let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);
+AzureDiagnostics
+| where TimeGenerated >= ago(180d)
+| where Category in (rulesets)
+| project msg_s
+| where msg_s contains "10.236.83."
+| where msg_s contains "Action: Deny"
+| extend theUri = extract('[a-z0-9.]+:[0-9]+[.]',0,msg_s)
+| project theUri
+| extend theUri = trim('[.]',theUri)
+| summarize by theUri
+```

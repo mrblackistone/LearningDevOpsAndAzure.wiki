@@ -16,6 +16,8 @@
 
 [8. Appendix - Example Queries](#appendix-example-queries)
 
+[9. Appendix - Cheat Sheet](#appendix-cheat-sheet)
+
 # Introduction
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).
 
@@ -924,7 +926,9 @@ AzureActivity
 
 
 # Appendix:  Example Queries
+
 ## Example Log Analytics Queries
+
 The below sample queries serve to help users understand how KQL (Kusto Query Language) queries are constructed in Log Analytics to allow them to find the data they need.
 
 |Source|Example Query or Queries|
@@ -948,3 +952,11 @@ Application Insights logs are also kept in a Log Analytics workspace, but this w
 |App Insights - Metrics|<code>performanceCounters</code><br><code>&#124;where category == "Process" and counter == "% Processor Time"</code><br><code>&#124;top-hitters 100 of instance<br><br>customMetrics</code><br><code>&#124;where name == "HeartbeatState"</code><br><code>&#124;where customDimensions.appSrv_SiteName == "someSiteName"</code>|
 |App Insights - Performance|<code>requests</code><br><code>&#124;where id == "&#124;c5107f93643a9c4eb57193a05aa1e2ec.a9bc336_"</code><br><code>&#124;where timestamp >= ago(3d)</code>|
 |App Insights - Failures|<code>exceptions</code><br><code>&#124;summarize count() by appId </code>|
+
+# Appendix:  Cheat Sheet
+
+|Action|Query|
+|-----|-----|
+|Search for a term in all tables|`search in (*) "term"`|
+|Get Azure firewall records|`let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);`<br>`AzureDiagnostics`<br>`\| where Category in (rulesets)`|
+|Get Azure firewall records|<pre lang="kusto">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|

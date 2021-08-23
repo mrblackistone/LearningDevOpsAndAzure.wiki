@@ -9,6 +9,8 @@ Table of Contents
 
 [ARM Templates](#arm-templates)
 
+[Markdown](#markdown)
+
 Reserved and Controlled Names
 ----------------------
 Before you get started, you should be aware that certain names or strings are reserved and not available for use, or are controlled and will be handled differently.
@@ -249,3 +251,15 @@ Add this child resource to the parent Microsoft.Network/virtualNetworks resource
                 }
             ],
 ```
+
+# Markdown
+
+## Different ways to do code blocks in a markdown table
+
+|Formatting|Output|
+|-----|-----|
+|Backticks and BR tag|`let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);`<br>`AzureDiagnostics`<br>`\| where Category in (rulesets)`|
+|Pre tag with language set to kusto|<pre lang="kusto">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
+|Pre tag with language set to kql|<pre lang="kql">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
+|Pre tag with language set to sql|<pre lang="sql">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
+|Pre tag with language set to json|<pre lang="json">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|

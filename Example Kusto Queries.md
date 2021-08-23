@@ -22,7 +22,7 @@ Basics
 ----------------------
 
 ### Parsing property bags
-```
+``` sql
 //Count Azure activity events by event category
 AzureActivity
 | where TimeGenerated >= ago(1h)
@@ -31,7 +31,7 @@ AzureActivity
 ```
 In the example above, we use "extend" in case we need to reference the value of "eventCategory" multiple times.  This is because *parse_json* is a costly operation.
 
-```
+``` sql
 //Count Azure activity events by event category
 AzureActivity
 | where TimeGenerated >= ago(1h)
@@ -77,7 +77,7 @@ $Csv | Out-File c:\temp\SubscriptionLookupTable-Query.txt #For recording purpose
 
 The txt file will contain a ready-to-run query that looks something like this:
 
-```
+``` sql
 //Create a lookup table to resolve Azure Subscription Names to Display Names
 let SubscriptionLookupTable=datatable(SubscriptionLookupId:string, SubscriptionLookupDisplayName:string)[
 "a1234567-8901-234b-56c7-d89e0f12a345","My Subscription 1",
@@ -91,7 +91,7 @@ Run your version of this query in the portal, then save it as a Function.  After
 
 Below is a basic example of a query using a lookup table, translating Caller (service principal object IDs) to display names.  This creates a column named "Requestor" that contains the value from the "DisplayName" column pulled from the lookup table, or if its empty then the value from the Caller column.
 
-```
+``` sql
 AzureActivity
 | where TimeGenerated >= ago(30m)
 | join kind=leftouter (SPLookupTable) on $left.Caller == $right.Id
@@ -101,7 +101,7 @@ AzureActivity
 
 ### Other Example Lookup Tables
 
-```
+``` sql
 //Create a lookup table to resolve Azure AD User Object IDs to Display Names
 let UserLookupTable=datatable(UserLookupId:string, UserLookupDisplayName:string, UserLookupUPN:string)[
 "a1234567-8901-234b-56c7-d89e0f12a345","Jane Doe","J.Doe@contoso.com",
@@ -111,7 +111,7 @@ let UserLookupTable=datatable(UserLookupId:string, UserLookupDisplayName:string,
 UserLookupTable
 ```
 
-```
+``` sql
 //Create a lookup table to resolve Azure Service Principal Object IDs to Display Names
 let SPLookupTable=datatable(SPLookupId:string, SPLookupDisplayName:string)[
 "a1234567-8901-234b-56c7-d89e0f12a345","Service Principal 1",
@@ -123,7 +123,7 @@ SPLookupTable
 
 ### Use Lookup Table From Another Workspace
 
-```
+``` sql
 AzureActivity
 | where TimeGenerated >= ago(7d)
 | join kind=leftouter workspace('workspaceName').LookupTableName on $left.Caller == $right.Id
@@ -137,7 +137,7 @@ Accounts
 
 This query combines all failed login events from Azure Active Directory, ADFS, and legacy Active Directory.  Note that this version of the query relies on lookup tables "UserLookupTable" and "SPLookupTable" having specific column names (UserLookupId, UserLookupDisplayName, SPLookupId, SPLookupDisplayName).  Below this query is a version that does not use lookup tables and is should be ready to run in your environment.
 
-```
+``` sql
 let TimeFrame = ago(2d);
 let AADFailures = AADSignInLogs_CL
 | where TimeGenerated >= TimeFrame
@@ -168,7 +168,7 @@ IP = iif(isempty(IpAddress), IPAddress, IpAddress)
 
 The version of this query which does not use lookup tables is as follows:
 
-```
+``` sql
 let TimeFrame = ago(2d);
 let AADFailures = AADSignInLogs_CL
 | where TimeGenerated >= TimeFrame
@@ -196,7 +196,7 @@ Azure Policy
 
 ### Find Deny Actions for Specific Azure Policy
 
-```
+``` sql
 AzureActivity
 | where OperationName == "Microsoft.Authorization/policies/deny/action" 
 | where parse_json(Properties).isComplianceCheck == "True"
@@ -205,7 +205,7 @@ AzureActivity
 
 ### Find Repeated Failures for a Specific Azure Policy
 
-```
+``` sql
 let PolicyName = "yourPolicyName";
 let Subscriptions = dynamic(["c3456789-0123-456d-78e9-f01a2b34c567"]);
 let Exceptions = dynamic(["resourceNameToExemptFromResults"]);
@@ -228,7 +228,7 @@ AzureActivity
 
 Because some log entries contain multiple policy objects, you may want to split these out into their own records first, to make subsequent operations easier.  This example will give you one record (line) for each policy found.
 
-```
+``` sql
 AzureActivity
 | where TimeGenerated >= ago(1d)
 | where Category == "Policy"
@@ -241,7 +241,7 @@ AzureActivity
 
 Note:  Uses Lookup Tables
 
-```
+``` sql
 let TimeFrame = ago(24h);
 let ExemptedPolicyAssignmentNames = dynamic(['SecurityCenterBuiltIn']);
 let ExcludedSubscriptions = dynamic(["b417133d-32d3-4553-9996-f57eea770054"]);
@@ -285,7 +285,7 @@ Resources
 
 This query returns attempts to delete resources in a given subscription.  It also allows for specific delete operations to be excluded, and for deletions carried out by specific security principals to be excluded from the results.  Remove or comment out the lines defining and referring to these exclusions if you don't want to use them.
 
-```
+``` sql
 let SubId = "c3456789-0123-456d-78e9-f01a2b34c567";
 let Timeframe = ago(14d);
 let ExcludedOperations = dynamic([
@@ -312,7 +312,7 @@ AzureActivity
 
 While the previous query renders a barchart of the number of attempts by user, the following query instead provides a table listing the deletion attempts by user, sorted from the most recent:
 
-```
+``` sql
 let SubId = "c3456789-0123-456d-78e9-f01a2b34c567";
 let Timeframe = ago(14d);
 let ExcludedOperations = dynamic([
@@ -342,7 +342,7 @@ AzureActivity
 
 ### VM Disks by % Free Space Remaining
 
-```
+``` sql
 let SubId = "c3456789-0123-456d-78e9-f01a2b34c567";
 let Timeframe = ago(14d);
 Perf
@@ -363,7 +363,7 @@ This query demonstrates the use of multiple workspaces to obtain heartbeat data 
 
 So in this example a VM is considered "up" if it's been seen in the past 15 minutes, but down if it's been seen in the past week but not within the past 15 minutes.
 
-```
+```sql 
 let SubId = "c3456789-0123-456d-78e9-f01a2b34c567";
 let LongSampleRange = ago(7d);
 let TimeoutRange = ago(15m);
@@ -399,13 +399,14 @@ Firewalls
 
 ### Retrieve Rejected Destination URIs and Ports
 
-``` kusto
+``` sql
 let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);
 AzureDiagnostics
 | where TimeGenerated >= ago(180d)
 | where Category in (rulesets)
+| where Resource == "<firewallName>"
 | project msg_s
-| where msg_s contains "10.236.83."
+| where msg_s contains "<firstPartOfSourceIPOrEntireSourceIP>"
 | where msg_s contains "Action: Deny"
 | extend theUri = extract('[a-z0-9.]+:[0-9]+[.]',0,msg_s)
 | project theUri

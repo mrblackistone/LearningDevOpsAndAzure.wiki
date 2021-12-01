@@ -9,6 +9,8 @@ Table of Contents
 
 [Accounts](#accounts)
 
+[Security](#security)
+
 [Azure Policy](#azure-policy)
 
 [Resources](#resources)
@@ -189,6 +191,35 @@ IP = iif(isempty(IpAddress), IPAddress, IpAddress)
 | project-away TimeGenerated ,TimeGenerated1,IpAddress, IPAddress,Account,userDisplayName_s, User1, userDisplayName_g, appDisplayName_s
 | project-rename AADFailureReason = status_failureReason_s, UPN = userPrincipalName_s
 | sort by Time desc
+```
+
+### See which IP addresses users are coming from when logging into Azure AD
+
+``` sql
+AADSignInLogs_CL
+| where TimeGenerated >= ago(1d)
+| summarize count() by IPAddress
+| sort by count_ desc
+```
+
+Security
+----------------------
+
+### View SSH Brute Force Attempts
+
+``` sql
+SecurityAlert
+| where TimeGenerated >= ago(365d)
+| where AlertName has "SSH brute force"
+```
+
+### View Count of Failed SSH Brute Force Attempts
+
+``` sql
+SecurityAlert
+| where TimeGenerated >= ago(365d)
+| where AlertName has "SSH brute force"
+| project Hostname = tostring(todynamic(Entities)[0].HostName), Attempts = tostring(todynamic(ExtendedProperties).['Number of failed authentication attempts to host'])
 ```
 
 Azure Policy

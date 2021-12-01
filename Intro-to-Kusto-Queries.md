@@ -57,6 +57,52 @@ Note that comments are sometimes included in the following example queries.  Com
 - `Heartbeat` - VM Client Health
 - `SecurityEvent` - Windows Security Logs
 
+## Command Summary
+
+Note:  Lists of time formatting characters, valid datetime_part arguments, and comparison operators are found elsewhere in this document.
+
+|Type|Commands|Example|
+|-----|-----|-----|
+|Tabular|\<tableName\>|`AzureActivity`|
+|Tabular|search|`search in (AzureActivity) "error" and ("privateDnsZones" or "virtualMachines")`|
+|Tabular|workspace()|`workspace('WorkspaceName').TableName`|
+|Data Transformation|where|`AzureActivity \| where TimeGenerated >= ago(7d)`|
+|Data Transformation|project|`AzureActivity \| project OperationName`|
+|Data Transformation|project-away|`AzureActivity \| project-away OperationName`|
+|Data Transformation|distinct|`AzureActivity \| distinct OperationName, ActivityStatus`|
+|Data Transformation|top|`AzureActivity \| top 10 by OperationName`|
+|Data Transformation|extend|`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
+|Data Transformation|take|`AzureActivity \| take 10`|
+|Data Transformation|sort|`AzureActivity \| sort by TimeGenerated desc nulls first `|
+|Data Transformation|summarize|`AzureActivity \| summarize count() by OperationName`|
+|Data Transformation|render|`AzureActivity \| summarize count() by OperationName \| render columnchart `|
+|Data Transformation|count|`AzureActivity \| count`|
+|Scalar|now()|`AzureActivity \| where ExpirationTime < now()`|
+|Scalar|ago()|`AzureActivity \| where TimeGenerated >= ago(7d)`|
+|Scalar|between|`AzureActivity \| where TimeGenerated between (ago(7d) .. ago(2d))`|
+|Scalar|startof...()|`AzureActivity \| where TimeGenerated >= startofday(now())`|
+|Scalar|endof...()|`AzureActivity \| where TimeGenerated > endofday(datetime(2020-01-01))`|
+|Scalar|datetime|`AzureActivity \| project TimeGenerated`|
+|Scalar|timespan|`AzureActivity \| project HowLongAgo = (now() - TimeGenerated)`|
+|Scalar|numeric|`AzureActivity \| project HowLongAgoInHours = ((now() - TimeGenerated)/1h)`|
+|Scalar|format_datetime<br>format_timespan|`AzureActivity \| project ReadableTime=format_datetime(TimeGenerated, "y-M-d")`|
+|Scalar|datetime_part|`AzureActivity \| project Year = datetime_part("year", TimeGenerated)`|
+|Scalar|extract|`AzureActivity \| project StorageOperation = extract('Microsoft.Storage/storageAccounts/([-/a-zA-Z0-9]+)', 1, OperationName) \| distinct StorageOperation`|
+|Scalar|parse|`AzureActivity \| parse OperationName with "Microsoft.Storage/" StorageOperation \| distinct StorageOperation`|
+|Scalar|split()|`AzureActivity \| project OperationNameParts = split(OperationName, "/")`|
+|Scalar|strcat|`AzureActivity \| project LevelStatus = strcat(Level, " - ", ActivityStatus)`|
+|Scalar|sort|`AzureActivity \| sort by OperationName, Level, ActivityStatus`|
+|Scalar|iif|`AzureActivity \| extend Status = iif( ActivityStatus == "Failed", "Problem!", "All good." )`|
+|Scalar|case|`AzureActivity \| extend Status = case( ActivityStatus == "Failed", "Problem!", ActivityStatus == "Accepted", "Okay.", "All good." )`|
+|Scalar|isempty|`AzureActivity \| where isempty(OperationName) \| count`|
+|Scalar|isnull|`AzureActivity \| where isnull(OperationName) \| count`|
+|Scalar|print|`print now()`|
+|Advanced - Tabular and Setup|let|`let subQuery = AzureActivity \| where TimeGenerated >= ago(1h);`|
+|Advanced - Tabular and Setup|datatable()|`let MyLookupTable = datatable(IntCol:int, DateTimeCol:datetime, StringCol:string) [1, datetime(2020-01-01), 'Month 1', 2, datetime(2020-02-01), 'Month 2']; MyLookupTable`|
+|Advanced - Tabular and Setup|join|`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>`  10,"Breakfast",datetime(2019-01-01),`<br>`  20,"Lunch",datetime(2019-11-01),`<br>`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>`  10,"Breakfast",`<br>`  30,"Dinner",`<br>`  10,"Snack"`<br>`];`<br>`a \| join kind=inner (b) on Col1`|
+|Advanced - Tabular and Setup|union|`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>`  10,"Breakfast",datetime(2019-01-01),`<br>`  20,"Lunch",datetime(2019-11-01),`<br>`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>`  10,"Breakfast",`<br>`  30,"Dinner",`<br>`  10,"Snack"`<br>`];`<br>`a \| union kind=inner (b)`|
+|Advanced - Tabular and Setup|materialize|`let MyTable1 = materialize( AzureActivity \| where TimeGenerated >= ago(3h) );`<br>`let MyTable2 = materialize( AzureMetrics \| where TimeGenerated >= ago(3h) );`<br>`MyTable1 \| union kind=inner (MyTable2)`|
+
 # Tabular Expression Statements
 Queries typically begin with data from one or more existing tables.  There are three primary ways to reference data from these tables:  via the table name, by referencing a table in another workspace, and/or searching across multiple tables.
 <hr>
@@ -425,7 +471,7 @@ Example:  `TableName | project CounterName, CounterValue, Year=datetime_part("ye
 ## String Operators
 ### **extract** - Extract part of a string based on a regex match
 Example:
-```
+``` sql
 AADAuditLogs_CL
 | where TimeGenerated >= ago(365d)
 | extend FinalName=extract('displayName=([-a-zA-Z0-9]+);', 1, initiatedBy_app_s)
@@ -459,17 +505,12 @@ TableName
 |:---|:---|:---|
 |Event code: 2789 Event message: File not found|2789|File not found|
 
-### **todynamic()** / **parse_json()** / **toobject()**
+### **todynamic()** / **parse_json()** / **toobject()** / **tostring()**
 
-Example:
-```
-AzureActivity
-| take 5
-| extend ExtProps=todynamic(Authorization)
-| project ExtProps['action'], ExtProps['scope']
-```
+Examples:
 
-- Allows you to access key:value pairs stored in string-formatted JSON.
+
+
 
 ### **split**
 
@@ -601,15 +642,16 @@ Examples:
 
 `let subQuery = materialize(AzureActivity | where TimeGenerated >= ago(1h);)`
 
-## `Datatable`
+## `datatable`
 
 Example:
 
 ```
-let MyLookupTable = (IntCol:int, DateTimeCol:datetime, StringCol:string) [
+let MyLookupTable = datatable(IntCol:int, DateTimeCol:datetime, StringCol:string) [
     1, datetime(2020-01-01), 'Month 1',
     2, datetime(2020-02-01), 'Month 2'
 ];
+MyLookupTable
 ```
 
 - Useful for testing, lookup tables, and other purposes.  One example as a lookup table would be to convert GUIDs to human-readable names.
@@ -888,8 +930,11 @@ Perf
 ```
 
 ## `parse_json` and `tostring`
+
 Note:  `parse_json` is an alias for `todynamic`
+
 The use of "parse_json" and "tostring" may be necessary to access sub-properties of a record.  For example:
+
 ```
 AzureActivity
 | where OperationName == "Microsoft.Authorization/policies/deny/action" 
@@ -908,6 +953,43 @@ To see the kinds of records that this command is meant to parse with the final "
 AzureActivity
 | where OperationName == "Microsoft.Authorization/policies/deny/action" 
 | where parse_json(Properties).isComplianceCheck == "True"
+```
+
+Some other examples:
+``` sql
+// Here you access key:value pairs stored in string-formatted JSON
+AzureActivity
+| take 5
+| extend ExtProps=todynamic(Authorization)
+| project ExtProps['action'], ExtProps['scope']
+```
+
+``` sql
+// Here you use todynamic() to convert an object to the dynamic type so you can parse it.
+// Then you use tostring() to convert the value of the referenced key to a string.
+// Then you use project to output only a single column "Action" containing the action for each record.
+AzureActivity
+| take 5
+| project Action = tostring(todynamic(Authorization).action)
+```
+
+``` sql
+// Here we reference an array instead of an object, and so must pass an array index value
+// to indicate exactly which object in the array we want to reference.
+SecurityAlert
+| where TimeGenerated >= ago(365d)
+| where AlertName has "SSH brute force"
+| project Hostname = tostring(todynamic(Entities)[0].HostName), AzureID = tostring(todynamic(Entities)[0].AzureID)
+```
+
+``` sql
+// Here you do the same thing as the previous example, where you output values held within an object, 
+// but because the key name in the object contains special characters (spaces) you have to surround
+// the key name with ['']
+SecurityAlert
+| where TimeGenerated >= ago(365d)
+| where AlertName has "SSH brute force"
+| project Hostname = tostring(todynamic(Entities)[0].HostName), Attempts = tostring(todynamic(ExtendedProperties).['Number of failed authentication attempts to host'])
 ```
 
 # Appendix:  Data Types

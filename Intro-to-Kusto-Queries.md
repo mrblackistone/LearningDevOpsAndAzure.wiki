@@ -4,7 +4,7 @@
 
 [2. Tabular Expression Statements](#tabular-expression-statements)
 
-[3. Common Data Transformation Operators](#common-data-transformation-operators)
+[3. Common Table Formatting Operators](#common-table-formatting-operators)
 
 [4. Scalar Operators](#scalar-operators)
 
@@ -21,7 +21,7 @@
 # Introduction
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).
 
-This may then be followed by data transformation operators that are bound together with the pipe (|) delimiter to filter, combine, sort, summarize, calculate, or otherwise manipulate the data found by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
+This may then be followed by Table Formatting operators that are bound together with the pipe (|) delimiter to filter, combine, sort, summarize, calculate, or otherwise manipulate the data found by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
 
 More advanced queries may begin with one or more "let" statements to assign values or queries to variable names (e.g. `let TimeFrame = ago(1d); AzureActivity | where TimeGenerated >= TimeFrame`).  More information on these is found later in this document.
 
@@ -64,44 +64,62 @@ Note:  Lists of time formatting characters, valid datetime_part arguments, and c
 |Type|Commands|Example|
 |-----|-----|-----|
 |Tabular|\<tableName\>|`AzureActivity`|
-|Tabular|search|`search in (AzureActivity) "error" and ("privateDnsZones" or "virtualMachines")`|
-|Tabular|workspace()|`workspace('WorkspaceName').TableName`|
-|Data Transformation|where|`AzureActivity \| where TimeGenerated >= ago(7d)`|
-|Data Transformation|project|`AzureActivity \| project OperationName`|
-|Data Transformation|project-away|`AzureActivity \| project-away OperationName`|
-|Data Transformation|distinct|`AzureActivity \| distinct OperationName, ActivityStatus`|
-|Data Transformation|top|`AzureActivity \| top 10 by OperationName`|
-|Data Transformation|extend|`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
-|Data Transformation|take|`AzureActivity \| take 10`|
-|Data Transformation|sort|`AzureActivity \| sort by TimeGenerated desc nulls first `|
-|Data Transformation|summarize|`AzureActivity \| summarize count() by OperationName`|
-|Data Transformation|render|`AzureActivity \| summarize count() by OperationName \| render columnchart `|
-|Data Transformation|count|`AzureActivity \| count`|
-|Scalar|now()|`AzureActivity \| where ExpirationTime < now()`|
-|Scalar|ago()|`AzureActivity \| where TimeGenerated >= ago(7d)`|
-|Scalar|between|`AzureActivity \| where TimeGenerated between (ago(7d) .. ago(2d))`|
-|Scalar|startof...()|`AzureActivity \| where TimeGenerated >= startofday(now())`|
-|Scalar|endof...()|`AzureActivity \| where TimeGenerated > endofday(datetime(2020-01-01))`|
-|Scalar|datetime|`AzureActivity \| project TimeGenerated`|
-|Scalar|timespan|`AzureActivity \| project HowLongAgo = (now() - TimeGenerated)`|
-|Scalar|numeric|`AzureActivity \| project HowLongAgoInHours = ((now() - TimeGenerated)/1h)`|
-|Scalar|format_datetime<br>format_timespan|`AzureActivity \| project ReadableTime=format_datetime(TimeGenerated, "y-M-d")`|
-|Scalar|datetime_part|`AzureActivity \| project Year = datetime_part("year", TimeGenerated)`|
-|Scalar|extract|`AzureActivity \| project StorageOperation = extract('Microsoft.Storage/storageAccounts/([-/a-zA-Z0-9]+)', 1, OperationName) \| distinct StorageOperation`|
-|Scalar|parse|`AzureActivity \| parse OperationName with "Microsoft.Storage/" StorageOperation \| distinct StorageOperation`|
-|Scalar|split()|`AzureActivity \| project OperationNameParts = split(OperationName, "/")`|
-|Scalar|strcat|`AzureActivity \| project LevelStatus = strcat(Level, " - ", ActivityStatus)`|
-|Scalar|sort|`AzureActivity \| sort by OperationName, Level, ActivityStatus`|
-|Scalar|iif|`AzureActivity \| extend Status = iif( ActivityStatus == "Failed", "Problem!", "All good." )`|
-|Scalar|case|`AzureActivity \| extend Status = case( ActivityStatus == "Failed", "Problem!", ActivityStatus == "Accepted", "Okay.", "All good." )`|
-|Scalar|isempty|`AzureActivity \| where isempty(OperationName) \| count`|
-|Scalar|isnull|`AzureActivity \| where isnull(OperationName) \| count`|
-|Scalar|print|`print now()`|
-|Advanced - Tabular and Setup|let|`let subQuery = AzureActivity \| where TimeGenerated >= ago(1h);`|
-|Advanced - Tabular and Setup|datatable()|`let MyLookupTable = datatable(IntCol:int, DateTimeCol:datetime, StringCol:string) [1, datetime(2020-01-01), 'Month 1', 2, datetime(2020-02-01), 'Month 2']; MyLookupTable`|
-|Advanced - Tabular and Setup|join|`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>`  10,"Breakfast",datetime(2019-01-01),`<br>`  20,"Lunch",datetime(2019-11-01),`<br>`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>`  10,"Breakfast",`<br>`  30,"Dinner",`<br>`  10,"Snack"`<br>`];`<br>`a \| join kind=inner (b) on Col1`|
-|Advanced - Tabular and Setup|union|`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>`  10,"Breakfast",datetime(2019-01-01),`<br>`  20,"Lunch",datetime(2019-11-01),`<br>`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>`  10,"Breakfast",`<br>`  30,"Dinner",`<br>`  10,"Snack"`<br>`];`<br>`a \| union kind=inner (b)`|
-|Advanced - Tabular and Setup|materialize|`let MyTable1 = materialize( AzureActivity \| where TimeGenerated >= ago(3h) );`<br>`let MyTable2 = materialize( AzureMetrics \| where TimeGenerated >= ago(3h) );`<br>`MyTable1 \| union kind=inner (MyTable2)`|
+|Tabular|search|`//Search for a specific value (very resource intensive).`<br>`search in (AzureActivity) "error" and ("privateDnsZones" or "virtualMachines")`|
+|Tabular|workspace()|`//Reference a table in another Log Analytics workspace.`<br>`workspace('WorkspaceName').TableName`|
+|Filtering|where|`//Filters records by values in one or more columns.  A time-based filter should always be first.`<br>`AzureActivity \| where TimeGenerated >= ago(7d)`|
+|Filtering|take|`//Return X number of records, chosen at random.  Great for quickly testing a query works before using the whole dataset.`<br>`AzureActivity \| take 10`|
+|Filtering|project|`//Limit which columns are output, to eliminate unneeded columns.`<br>`AzureActivity \| project OperationName`|
+|Filtering|project-away|`//Removes the specified columns, returning only the remaining ones.`<br>`AzureActivity \| project-away OperationName`|
+|Filtering|distinct|`//Returns only the specified columns, and only once for each unique combination.`<br>`AzureActivity \| distinct OperationName, ActivityStatus`|
+|Filtering|top|`//Returns X number of rows from the top of the table.  Should be the last filter run, after the table is sorted appropriately.`<br>`AzureActivity \| top 10 by OperationName`|
+|Table Formatting|extend|`//Adds a column and sets its value for each record.`<br>`AzureActivity \| extend Action = tostring(todynamic(Authorization).action)`|
+|Table Formatting|sort|`//Sorts records by the values found in a column.`<br>`AzureActivity \| sort by TimeGenerated desc nulls first `|
+|Table Formatting|summarize|`//Summarize data, such as a count of the number of records for each value found in a column.`<br>`AzureActivity \| summarize count() by OperationName`|
+|Table Formatting|render|`//Creates a visualization of the table.`<br>`AzureActivity \| summarize count() by OperationName \| render columnchart `|
+|Table Formatting|count|`//Counts something, such as the number of records returned.`<br>`AzureActivity \| count`|
+|Scalar Data Type|datetime|`//`<br>`AzureActivity \| project TimeGenerated`|
+|Scalar Data Type|timespan|`//`<br>`AzureActivity \| project HowLongAgo = (now() - TimeGenerated)`|
+|Scalar Data Type|numeric|`//`<br>`AzureActivity \| project HowLongAgoInHours = ((now() - TimeGenerated)/1h)`|
+|Scalar|now()|`//Returns current datetime.`<br>`AzureActivity \| where ExpirationTime < now()`|
+|Scalar|ago()|`//Returns datetime of a specified point relative to the current time.`<br>`AzureActivity \| where TimeGenerated >= ago(7d)`|
+|Scalar|between|`//Returns a timespan value.`<br>`AzureActivity \| where TimeGenerated between (ago(7d) .. ago(2d))`|
+|Scalar|startofday()<br>startofweek()<br>startofmonth()<br>startofyear()|`//Returns a datetime value at the start of the indicated period.`<br>`AzureActivity \| where TimeGenerated >= startofday(now())`|
+|Scalar|endofday()<br>endofweek()<br>endofmonth()<br>endofyear()|`//Returns a datetime value at the end of the indicated period.`<br>`AzureActivity \| where TimeGenerated > endofday(datetime(2020-01-01))`|
+|Scalar|format_datetime()<br>format_timespan()|`//`<br>`AzureActivity \| project ReadableTime=format_datetime(TimeGenerated, "y-M-d")`|
+|Scalar|datetime_part()|`//`<br>`AzureActivity \| project Year = datetime_part("year", TimeGenerated)`|
+|Scalar|extract()|`//`<br>`AzureActivity \| project StorageOperation = extract('Microsoft.Storage/storageAccounts/([-/a-zA-Z0-9]+)', 1, OperationName) \| distinct StorageOperation`|
+|Scalar|parse|`//`<br>`AzureActivity \| parse OperationName with "Microsoft.Storage/" StorageOperation \| distinct StorageOperation`|
+|Scalar|split()|`//`<br>`AzureActivity \| project OperationNameParts = split(OperationName, "/")`|
+|Scalar|strcat()|`//`<br>`AzureActivity \| project LevelStatus = strcat(Level, " - ", ActivityStatus)`|
+|Scalar|sort|`//`<br>`AzureActivity \| sort by OperationName, Level, ActivityStatus`|
+|Scalar|iif()|`//`<br>`AzureActivity \| extend Status = iif( ActivityStatus == "Failed", "Problem!", "All good." )`|
+|Scalar|case()|`//`<br>`AzureActivity \| extend Status = case( ActivityStatus == "Failed", "Problem!", ActivityStatus == "Accepted", "Okay.", "All good." )`|
+|Scalar|isempty()|`//`<br>`AzureActivity \| where isempty(OperationName) \| count`|
+|Scalar|isnull()|`//`<br>`AzureActivity \| where isnull(OperationName) \| count`|
+|Scalar|print|`//`<br>`print now()`|
+|Advanced - Tabular and Setup|let|`//`<br>`let subQuery = AzureActivity \| where TimeGenerated >= ago(1h);`|
+|Advanced - Tabular and Setup|datatable()|`//`<br>`let MyLookupTable = datatable(IntCol:int, DateTimeCol:datetime, StringCol:string) [1, datetime(2020-01-01), 'Month 1', 2, datetime(2020-02-01), 'Month 2']; MyLookupTable`|
+|Advanced - Tabular and Setup|join|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| join kind=inner (b) on Col1`|
+|Advanced - Tabular and Setup|union|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| union kind=inner (b)`|
+|Advanced - Tabular and Setup|materialize()|`//`<br>`let MyTable1 = materialize( AzureActivity \| where TimeGenerated >= ago(3h) );`<br>`let MyTable2 = materialize( AzureMetrics \| where TimeGenerated >= ago(3h) );`<br>`MyTable1 \| union kind=inner (MyTable2)`|
+|Advanced - Searches|any()|`//Retrieve random record`<br>`AzureActivity \| summarize any(*)`|
+|Advanced - Searches|arg_max()<br>arg_min()|`//Return all rows with the largest value in the CounterValue column for each value in the CounterName column`<br>`Perf \| summarize arg_max(CounterValue, *) by CounterName \| sort by CounterName asc`|
+|Advanced - Searches|countif()|`//Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values`<br>`Perf \| summarize MyCount = countif(CounterName has "Disk") by CounterName`|
+|Advanced - Searches|dcount()|`//Estimates the number of values and is much faster than a true count.`<br>`Event \| summarize dcount(EventID, 1) by Computer`|
+|Advanced - Searches|dcountif()|`//Same as dcount, but only counts values if they meet the comparison provided in the second argument.`<br>`Event \| summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer`|
+|Advanced - Searches|distinct|`//Returns only the columns specified, with one row for each distinct combination of values in those columns.`<br>`AzureActivity \| distinct Level, ActivityStatus`|
+|Advanced - Searches|makeset()|`//Creates a JSON-formatted array of values, excluding duplicates.`<br>`AzureActivity \| summarize Callers=makeset(Caller) by OperationName`|
+|Advanced - Searches|makelist()|`//Creates a JSON-formatted array of values, keeping duplicates.`<br>`AzureActivity \| summarize Callers=makelist(Caller) by OperationName`|
+|Advanced - Searches|mvexpand|`//Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array contents back out into individual rows.`<br>`AzureActivity \| summarize Callers = makeset(Caller) by OperationName \| mvexpand Callers`|
+|Advanced - Searches|max<br>min|`//Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.`<br>`AzureActivity \| summarize max(EventSubmissionTimestamp)`|
+|Advanced - Searches|percentiles()|`//Returns the values for the percentiles provided.`<br>`Perf \| where CounterName == "Disk Transfers/sec" and CounterValue > 0 \| summarize percentiles(CounterValue, 5, 50, 95) by Computer`|
+|Advanced - Searches|pivot()|`//Pivots the values of one column into column names, and then reports counts for each of them.`<br>`Event \| project Computer, EventLevelName \| evaluate pivot(EventLevelName) \| sort by Computer`|
+|Advanced - Searches|prev()<br>next()|`//Returns a value from a column in the previous or next row.  Row set must be serialized first.  Sort order is important.  If there is no previous or next row, nothing is returned.`<br>`let SomeData = datatable ( Index:int, ExampleText:string )[`<br>&nbsp;&nbsp;`1, "Value 01",`<br>&nbsp;&nbsp;`2, "Value 02"`<br>`];`<br>`SomeData \| serialize \| extend PreviousValue = strcat("Previous Value from ExampleText column was ", prev(ExampleText))`|
+|Advanced - Searches|sum|`//Provides the sum (total) of all values in a column.  Value type must be long, integer, double, datetime, timespan, or decimal.`<br>`Perf \| where CounterName == "Bytes Received/sec" \| summarize sum(CounterValue)`|
+|Advanced - Searches|sumif|`//Does the same thing as sum, but only for rows where the second argument evaluates to true.`<br>`Perf \| summarize sumif(CounterValue, CounterName == "Bytes Received/sec")`|
+|Advanced - Searches|top-nested|`//Similar to "top" but supports nesting.  So, for example, if you want the top 3 values from one column for each of the top 3 values of another column.`<br>`Perf`<br>`\| top-nested 3 of Computer with others="Other Computers" by RecordCount=count(),`<br>&nbsp;&nbsp;`top-nested 3 of ObjectName by ObjectNameCount=count(),`<br>&nbsp;&nbsp;`top-nested 2 of CounterName by MaxCounterValue=max(CounterValue)`|
+|Advanced - Searches|parse_json()<br>todynamic()|`//Parses a JSON-formatted object, making its contents available for extraction.`<br>`//If a key within the JSON object contains spaces or special characters, it must be surrounded with brackets and single quotes:  ['property name']`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
+|Advanced - Searches|tostring()|`//Converts another data type to a string.`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
 
 # Tabular Expression Statements
 Queries typically begin with data from one or more existing tables.  There are three primary ways to reference data from these tables:  via the table name, by referencing a table in another workspace, and/or searching across multiple tables.
@@ -142,7 +160,7 @@ Event
 - An example of when and how to use this is provided later in this document.
 <hr>
 
-# Common Data Transformation Operators
+# Common Table Formatting Operators
 The following commands are very commonly used and will make up the majority of the commands you need to know in order to effectively perform Log Analytics and Application Insights queries using Kusto.
 
 ## `where` - Filters rows (records) based on the values found in each row's columns
@@ -381,10 +399,10 @@ Example:  `AzureActivity | where TimeGenerated >= ago(7d)`
 ### **between** - Specifies a range of datetimes
 Example:  `AzureActivity | where TimeGenerated between (ago(7d) .. ago(2d))`
 - Returns all rows where TimeGenerated is between 7 and 2 days ago.
-### **startof...**
+### **startof...()**
 Example:  `AzureActivity | where TimeGenerated >= startofday(now())`
 - Returns all records that were generated today.
-### **endof...**
+### **endof...()**
 Example:  `AzureActivity | where TimeGenerated > endofday(datetime(2020-01-01))`
 - Returns all records that were generated after the end of the day on January 1, 2020.
 ### **datetime, timespan, and numeric values**
@@ -769,65 +787,78 @@ MyTable
 
 ## `any`
 
-Example: `TableName | summarize any(*)`
+``` sql
+//Retrieves a random row.
+TableName | summarize any(*)
+```
 
-- Retrieves a random row.
 
-## `arg_max` and `arg_min`
+## `arg_max()` and `arg_min()`
 
 Examples:
 
-- Return row with the largest value in the CounterValue column:
+``` sql
+//Return row with the largest value in the CounterValue column:
+TableName | summarize arg_max(CounterValue, *)
+```
 
-`TableName | summarize arg_max(CounterValue, *)`
+``` sql
+//Return all rows with the largest value in the CounterValue column for each value in the CounterName column:
+TableName | summarize arg_max(CounterValue, *) by CounterName | sort by CounterName asc
+```
 
-- Return all rows with the largest value in the CounterValue column for each value in the CounterName column:
+## `countif()`
 
-`TableName | summarize arg_max(CounterValue, *) by CounterName | sort by CounterName asc`
-
-## `countif`
-
-Example: `Perf | summarize MyCount = countif(CounterName has "Disk") by CounterName | sort by CounterName asc`
-
-- Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values.
+``` sql
+//Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values.
+Perf | summarize MyCount = countif(CounterName has "Disk") by CounterName | sort by CounterName asc
+```
 
 Alternative to using `countif` that leaves out "0" counts:
 
 `Perf | where CounterName has "Disk" | summarize count() by CounterName | sort by CounterName asc`
 
-## `dcount`
+## `dcount()`
 
-Example: `Event | summarize dcount(EventID, 0) by Computer`
+``` sql
+//Estimates the number of values and is much faster than a true count.
+//The second argument determines the accuracy of the estimate:
+//  0 - Least accurate, 1.6% error
+//  1 - Default, balances accuracy and speed, 0.8% error level
+//  2 - Accurate but slow, 0.4% error
+//  3 - Extra accurate but slowest, 0.28% error level
+Event | summarize dcount(EventID, 0) by Computer
+```
 
-- Estimates the number of values and is much faster than a true count.
-- The second argument determines the accuracy of the estimate:
-  - 0 - Least accurate, 1.6% error
-  - 1 - Default, balances accuracy and speed, 0.8% error level
-  - 2 - Accurate but slow, 0.4% error
-  - 3 - Extra accurate but slowest, 0.28% error level
 
-## `dcountif`
 
-Example: `Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer`
 
-- Same as dcount, but only counts values if they meet the comparison provided in the second argument.
-- The third argument determines the accuracy of the estimate:
-  - 0 - Least accurate, 1.6% error
-  - 1 - Default, balances accuracy and time, 0.8% error level
-  - 2 - Accurate but slow, 0.4% error
+## `dcountif()`
+
+``` sql
+// Same as dcount, but only counts values if they meet the comparison provided in the second argument.
+// The third argument determines the accuracy of the estimate:
+//   0 - Least accurate, 1.6% error
+//   1 - Default, balances accuracy and time, 0.8% error level
+//   2 - Accurate but slow, 0.4% error
+Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer
+```
 
 ## `distinct`
 
-Example: `Perf | distinct Computer,CounterName`
+``` sql
+// Returns only the columns specified, with one row for each distinct combination of values in those columns.
+Perf | distinct Computer,CounterName
+```
 
-- Returns only the columns specified, with one row for each distinct combination of values in those columns.
 
-## `makeset` and `makelist`
+## `makeset()` and `makelist()`
 
-Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName`
-
-- Creates a JSON-formatted array of values.
-- `makeset` removes duplicates, but `makelist` leaves duplicate values in the output.
+``` sql
+//Creates a JSON-formatted array of values.
+//makeset() removes duplicates, but makelist() leaves duplicate values in the output.
+AzureActivity | summarize Callers=makeset(Caller) by OperationName
+```
 
 **Example Output**
 
@@ -838,9 +869,10 @@ Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName`
 
 ## `mvexpand`
 
-Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName | mvexpand Callers`
-
-- Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array's contents back out into individual rows.
+``` sql
+//Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array contents back out into individual rows.
+AzureActivity | summarize Callers = makeset(Caller) by OperationName | mvexpand Callers
+```
 
 **Example Output**
 
@@ -852,15 +884,17 @@ Example: `AzureActivity | summarize Callers=makeset(Caller) by OperationName | m
 
 ## `max` and `min`
 
-Example: `AzureActivity | summarize max(EventSubmissionTimestamp)`
-
-- Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.
+``` sql
+//Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.
+AzureActivity | summarize max(EventSubmissionTimestamp)
+```
 
 ## `percentiles`
 
 Example:
 
-```
+``` sql
+//Returns the values for the xth percentiles provided.  In this example, returns the CounterValue column 5th, 50th, and 95th percentile values by Computer name.  So if the resulting "percentile_CounterValue_95" column lists 97.3 for the value of Computer1, then that means Computer1 is below that value 95% of the time, and above it 5% of the time.
 Perf
 | where TimeGenerated >= ago(1d)
 | where CounterName == "Disk Transfers/sec"
@@ -869,25 +903,25 @@ Perf
 | sort by percentile_CounterValue_95 desc
 ```
 
-- Returns the values for the xth percentiles provided.  In this example, returns the CounterValue column's 5th, 50th, and 95th percentile values by Computer name.  So if the resulting "percentile_CounterValue_95" column lists 97.3 for the value of Computer1, then that means Computer1 is below that value 95% of the time, and above it 5% of the time.
-
 ## `pivot`
 
 Example:
 ```
+//In this example, the command pivots the values of EventLevelName into column names, and then reports counts for each of them by each computer.  If we instead did a summarize count() by Computer, EventLevelName, then there would be a separate line for each combination of Computer and EventLevelName.
 Event
 | project Computer, EventLevelName
 | evaluate pivot(EventLevelName)
 | sort by Computer
 ```
 
-- In this example, the command pivots the values of EventLevelName into column names, and then reports counts for each of them by each computer.  If we instead did a `summarize count() by Computer, EventLevelName`, then there would be a separate line for each combination of Computer and EventLevelName.
 
 ## `prev` and `next`
 
-Example:
-
-```
+``` sql
+//Returns a value from a column in the previous or next row.
+//Row set must be serialized first.
+//Sort order is important.
+//If there is no previous or next row, nothing is returned.
 let SomeData = datatable ( Index:int, ExampleText:string )[
   1, "Value 01",
   2, "Value 02"
@@ -895,33 +929,26 @@ let SomeData = datatable ( Index:int, ExampleText:string )[
 SomeData | serialize | extend PreviousValue = strcat("Previous Value from ExampleText column was ", prev(ExampleText))
 ```
 
-- Returns a value from a column in the previous or next row.
-- Row set must be serialized first.
-- Sort order is important.
-- If there is no previous or next row, nothing is returned.
-
 ## `sum`
 
-Example: `Perf | where CounterName == "Bytes Received/sec" | summarize sum(CounterValue)`
+``` sql
+//Provides the sum (total) of all values in a column.  Value type must be long, integer, double, datetime, timespan, or decimal.
+Perf | where CounterName == "Bytes Received/sec" | summarize sum(CounterValue)
+```
 
-- Provides the sum (total) of all values in a column.
-- Value type must be long, integer, double, datetime, timespan, or decimal.
 
 ## `sumif`
 
-Example: `Perf | summarize sumif(CounterValue, CounterName == "Bytes Received/sec")`
+``` sql
+//Does the same thing as sum, but only for rows where the second argument evaluates to true.
+Perf | summarize sumif(CounterValue, CounterName == "Bytes Received/sec")
+```
 
-- `sumif` does the same thing as `sum`, but only for rows where the second argument evaluates to true.
 
 ## `top-nested`
 
-Example: `AzureActivity | top-nested 3 of `
-
-- Similar to `top` but supports nesting.  So, for example, if you want the top 3 values from one column for each of the top 3 values of another column.
-
-Example:
-
 ```
+//Similar to "top" but supports nesting.  So, for example, if you want the top 3 values from one column for each of the top 3 values of another column.
 Perf
 | where TimeGenerated >= ago(1d)
 | top-nested 3 of Computer with others="Other Computers" by RecordCount=count(),

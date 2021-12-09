@@ -30,6 +30,13 @@ Note:  Kusto queries are case-sensitive by default.  References to tables will f
 
 Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus: `//`
 
+Sometimes you'll see column names that end with an underscore and a single letter.  These indicate that the property is of a specific data type:
+_s - String
+_g - GUID stored as string
+_b - Boolean
+_d - Number (Double)
+_t - DateTime
+
 ## KQL Best Practices
 
 ### Do
@@ -51,11 +58,20 @@ Note that comments are sometimes included in the following example queries.  Com
 - Don't use `tolower(ColumnName) == "lowercasestring"` to do case insensitive comparisons.  Instead use `ColumnName =~ "lowercasestring"`
 - Don't filter on a calculated column, if you can filter on a table column
 
-## Commonly-Used Tables
-- `Perf` - Performance Counters
-- `AzureActivity` - Azure Activity logs
-- `Heartbeat` - VM Client Health
-- `SecurityEvent` - Windows Security Logs
+## Table Name Quick Reference
+
+|Type of Data|Log Name|
+|-----|-----|
+|Azure Activity Logs|`AzureActivity`|
+|Azure AD Sign-in Logs|`AADSignInLogs_CL`|
+|Azure Firewall Traffic Logs|`AzureFirewallApplicationRule` and `AzureFirewallNetworkRule`|
+|Azure NSG Flow Logs|`AzureNetworkAnalytics_CL`|
+|VM Performance Counters|`Perf`|
+|VM Client Health|`Heartbeat`|
+|VM Windows Security Logs|`SecurityEvent`|
+|VM Linux Syslogs|`Syslog`|
+
+List of logs and their purposes:  https://docs.microsoft.com/en-us/azure/azure-monitor/reference/tables/tables-category
 
 ## Command Summary
 
@@ -77,27 +93,27 @@ Note:  Lists of time formatting characters, valid datetime_part arguments, and c
 |Table Formatting|summarize|`//Summarize data, such as a count of the number of records for each value found in a column.`<br>`AzureActivity \| summarize count() by OperationName`|
 |Table Formatting|render|`//Creates a visualization of the table.`<br>`AzureActivity \| summarize count() by OperationName \| render columnchart `|
 |Table Formatting|count|`//Counts something, such as the number of records returned.`<br>`AzureActivity \| count`|
-|Scalar Data Type|datetime|`//`<br>`AzureActivity \| project TimeGenerated`|
-|Scalar Data Type|timespan|`//`<br>`AzureActivity \| project HowLongAgo = (now() - TimeGenerated)`|
-|Scalar Data Type|numeric|`//`<br>`AzureActivity \| project HowLongAgoInHours = ((now() - TimeGenerated)/1h)`|
+|Scalar Data Type|datetime|`//TimeGenerated is a datetime data type.`<br>`AzureActivity \| project TimeGenerated`|
+|Scalar Data Type|timespan|`//Outputs a timespan data type.`<br>`AzureActivity \| project HowLongAgo = (now() - TimeGenerated)`|
+|Scalar Data Type|numeric|`//Outputs a numeric data type.`<br>`AzureActivity \| project HowLongAgoInHours = ((now() - TimeGenerated)/1h)`|
 |Scalar|now()|`//Returns current datetime.`<br>`AzureActivity \| where ExpirationTime < now()`|
 |Scalar|ago()|`//Returns datetime of a specified point relative to the current time.`<br>`AzureActivity \| where TimeGenerated >= ago(7d)`|
 |Scalar|between|`//Returns a timespan value.`<br>`AzureActivity \| where TimeGenerated between (ago(7d) .. ago(2d))`|
 |Scalar|startofday()<br>startofweek()<br>startofmonth()<br>startofyear()|`//Returns a datetime value at the start of the indicated period.`<br>`AzureActivity \| where TimeGenerated >= startofday(now())`|
 |Scalar|endofday()<br>endofweek()<br>endofmonth()<br>endofyear()|`//Returns a datetime value at the end of the indicated period.`<br>`AzureActivity \| where TimeGenerated > endofday(datetime(2020-01-01))`|
 |Scalar|format_datetime()<br>format_timespan()|`//`<br>`AzureActivity \| project ReadableTime=format_datetime(TimeGenerated, "y-M-d")`|
-|Scalar|datetime_part()|`//`<br>`AzureActivity \| project Year = datetime_part("year", TimeGenerated)`|
-|Scalar|extract()|`//`<br>`AzureActivity \| project StorageOperation = extract('Microsoft.Storage/storageAccounts/([-/a-zA-Z0-9]+)', 1, OperationName) \| distinct StorageOperation`|
-|Scalar|parse|`//`<br>`AzureActivity \| parse OperationName with "Microsoft.Storage/" StorageOperation \| distinct StorageOperation`|
-|Scalar|split()|`//`<br>`AzureActivity \| project OperationNameParts = split(OperationName, "/")`|
-|Scalar|strcat()|`//`<br>`AzureActivity \| project LevelStatus = strcat(Level, " - ", ActivityStatus)`|
-|Scalar|sort|`//`<br>`AzureActivity \| sort by OperationName, Level, ActivityStatus`|
-|Scalar|iif()|`//`<br>`AzureActivity \| extend Status = iif( ActivityStatus == "Failed", "Problem!", "All good." )`|
-|Scalar|case()|`//`<br>`AzureActivity \| extend Status = case( ActivityStatus == "Failed", "Problem!", ActivityStatus == "Accepted", "Okay.", "All good." )`|
-|Scalar|isempty()|`//`<br>`AzureActivity \| where isempty(OperationName) \| count`|
-|Scalar|isnull()|`//`<br>`AzureActivity \| where isnull(OperationName) \| count`|
-|Scalar|print|`//`<br>`print now()`|
-|Advanced - Tabular and Setup|let|`//`<br>`let subQuery = AzureActivity \| where TimeGenerated >= ago(1h);`|
+|Scalar|datetime_part()|`//Returns only part of a datetime value, such as just the year.`<br>`AzureActivity \| project Year = datetime_part("year", TimeGenerated)`|
+|Scalar|extract()|`//Extracts anything matching a regex pattern from a surrounding string.`<br>`AzureActivity \| project StorageOperation = extract('Microsoft.Storage/storageAccounts/([-/a-zA-Z0-9]+)', 1, OperationName) \| distinct StorageOperation`|
+|Scalar|parse|`//Parses strings to return substrings based on surrounding text.`<br>`AzureActivity \| parse OperationName with "Microsoft.Storage/" StorageOperation \| distinct StorageOperation`|
+|Scalar|split()|`//Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.`<br>`AzureActivity \| project OperationNameParts = split(OperationName, "/")`|
+|Scalar|strcat()|`//Concatenates values together to form a new string.`<br>`AzureActivity \| project LevelStatus = strcat(Level, " - ", ActivityStatus)`|
+|Scalar|sort|`//Sorts by values in one or more columns, starting with the highest precedence.`<br>`AzureActivity \| sort by OperationName, Level, ActivityStatus`|
+|Scalar|iif()|`//Returns one of two values, depending on whether an evaluated statement returns true or false.`<br>`AzureActivity \| extend Status = iif( ActivityStatus == "Failed", "Problem!", "All good." )`|
+|Scalar|case()|`//Returns a value, depending on the first statement to evaluate true, with a default value if none do.`<br>`AzureActivity \| extend Status = case( ActivityStatus == "Failed", "Problem!", ActivityStatus == "Accepted", "Okay.", "All good." )`|
+|Scalar|isempty()|`//Returns true if a value is empty.`<br>`AzureActivity \| where isempty(OperationName) \| count`|
+|Scalar|isnull()|`//Returns true if a value is null.`<br>`AzureActivity \| where isnull(OperationName) \| count`|
+|Scalar|print|`//Returns a value.  Useful  for troubleshooting a query.`<br>`print now()`|
+|Advanced - Tabular and Setup|let|`//Defines a variable and its value.  Must end with a semi-colon.`<br>`let subQuery = AzureActivity \| where TimeGenerated >= ago(1h);`|
 |Advanced - Tabular and Setup|datatable()|`//`<br>`let MyLookupTable = datatable(IntCol:int, DateTimeCol:datetime, StringCol:string) [1, datetime(2020-01-01), 'Month 1', 2, datetime(2020-02-01), 'Month 2']; MyLookupTable`|
 |Advanced - Tabular and Setup|join|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| join kind=inner (b) on Col1`|
 |Advanced - Tabular and Setup|union|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| union kind=inner (b)`|
@@ -509,13 +525,12 @@ AADAuditLogs_CL
 ### **parse** - Parses a string into separate strings in new columns
 
 Example:
-```
+``` sql
+//Creates two new columns, "myEventCode" and "myEventMessage" and sets their values to the text found after "Event code: " and after " Event message: " respectively, as obtained from the PropertyName column.
 TableName
 | parse PropertyName with "Event code: " myEventCode " Event message: " myEventMessage
 | project myEventCode, myEventMessage
 ```
-
-- Creates two new columns, "myEventCode" and "myEventMessage" and sets their values to the text found after "Event code: " and after " Event message: " respectively, as obtained from the PropertyName column.
 
 **Example Output**
 
@@ -532,11 +547,16 @@ Examples:
 
 ### **split**
 
-Example:  `TableName | extend SplitOutput = split(Path, "\\")`
-- Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
-- In the above example a double reverse solidus (backslash) is used because it is a control character and must be escaped with a second reverse solidus.  With regular non-control characters, this is not required:
+``` sql
+// Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
+TableName | extend SplitOutput = split(Path, "\\")
+// In the above example a double reverse solidus (double backslash) is used because it is
+// a control character and must be escaped with a second reverse solidus.  With regular
+// non-control characters, this is not required:
+// Example:  `TableName | extend SplitOutput = split(URI, ".")
+```
 
-Example:  `TableName | extend SplitOutput = split(URI, ".")`
+
 
 ### Miscellaneous String Operators
 Examples:

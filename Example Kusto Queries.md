@@ -135,6 +135,25 @@ AzureActivity
 Accounts
 ----------------------
 
+### Billing
+
+``` sql
+union withsource = tt *
+| where TimeGenerated >= ago(24h)
+| where _IsBillable == true 
+| summarize Bytes=sum(_BilledSize) by tt
+| render piechart | sort by Bytes nulls last
+```
+
+### See Who Logged In
+
+``` sql
+union withsource = tt SigninLogs, AADManagedIdentitySignInLogs, AADSignInLogs_CL, AADNonInteractiveUserSignInLogs, AADServicePrincipalSignInLogs, ADFSSignInLogs
+| where TimeGenerated >= ago(24h)
+| project tt, Identity, City = tostring(todynamic(LocationDetails_dynamic).city), State = tostring(todynamic(LocationDetails_dynamic).state), Country = Location, ClientAppUsed, UserPrincipalName, AADTenantId, UserType
+| distinct tt, Identity, City, State, Country, ClientAppUsed, UserPrincipalName, AADTenantId, UserType
+```
+
 ### Report Failed Logins from Past Two Days
 
 This query combines all failed login events from Azure Active Directory, ADFS, and legacy Active Directory.  Note that this version of the query relies on lookup tables "UserLookupTable" and "SPLookupTable" having specific column names (UserLookupId, UserLookupDisplayName, SPLookupId, SPLookupDisplayName).  Below this query is a version that does not use lookup tables and is should be ready to run in your environment.
@@ -142,6 +161,7 @@ This query combines all failed login events from Azure Active Directory, ADFS, a
 ``` sql
 let TimeFrame = ago(2d);
 let AADFailures = AADSignInLogs_CL
+//or AADSignInLogs
 | where TimeGenerated >= TimeFrame
 | where status_errorCode_d != 0;
 SecurityEvent

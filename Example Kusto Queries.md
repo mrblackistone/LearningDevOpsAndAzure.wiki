@@ -135,7 +135,7 @@ AzureActivity
 Accounts
 ----------------------
 
-### Billing
+### Find Tables With Most Billable Data
 
 ``` sql
 union withsource = tt *

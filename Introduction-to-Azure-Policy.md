@@ -287,3 +287,89 @@ The following table makes it easier to figure out how to construct conditional l
 
 ## Log Analytics queries
 The Log Analytics KQL (Kusto) query `AzureActivity | where OperationName == "Microsoft.Authorization/policies/deny/action"` returns any deny results due to Azure Policy.
+
+# Examples
+
+## Block App Gateway Listeners from Using Frontend IP Configurations That Use Public IP Addresses
+
+Here we use Azure Policy's **count()** function to check if any frontend IP configurations on an Application Gateway don't conform to a naming standard that requires a specific suffix ("-PublicIP" by default).  It also checks if any of the App Gateway's listeners point to any frontend IP configurations so-named.  This means in Audit mode it will alert that at least one of the two requirements is not met.  In Deny mode it means that the app gateway cannot be deployed or updated unless all frontend IP configurations conform to the naming standard, and all listeners point to frontend IP configurations that *don't* have names indicating use of a public IP.
+
+Note that if this policy is applied to a non-compliant existing Application Gateway, it may prevent any updates that would resolve the compliance items and instead require complete deletion of the resource, and then re-deployment with a compliant ARM template.
+
+``` json
+{
+    "properties": {
+        "mode": "all",
+        "displayName": "Deny connection of listener to public front end IP configuration.",
+        "description": "With a Deny effect this policy requires front end IP configurations that use public IPs to conform to a naming convention, and denies any listeners from using any frontend IP configurations so named.  With an Audit effect, this policy reports when a frontend IP configuration is not named as defined in this policy, or when a listener is configured to point to one so named.",
+        "parameters": {
+            "policyEffect": {
+                "type": "String",
+                "metadata": {
+                    "displayName": "policyEffect",
+                    "description": null
+                },
+                "allowedValues": [
+                    "disabled",
+                    "audit",
+                    "deny"
+                ],
+                "defaultValue": "audit"
+            },
+            "frontendSuffix": {
+                "type": "String",
+                "metadata": {
+                    "displayName": "Front end suffix",
+                    "description": "Suffix required on any frontend IP configuration that's configured to use a public IP address resource."
+                },
+                "defaultValue": "-PublicIP"
+            }
+        },
+        "policyRule": {
+            "if": {
+                "allOf": [
+                    {
+                        "field": "type",
+                        "equals": "Microsoft.Network/applicationGateways"
+                    },
+                    {
+                        "anyOf": [
+                            {
+                                "count": {
+                                    "field": "Microsoft.Network/applicationGateways/frontendIPConfigurations[*]",
+                                    "where": {
+                                        "allOf": [
+                                            {
+                                                "field": "Microsoft.Network/applicationGateways/frontendIPConfigurations[*].publicIPAddress.id",
+                                                "exists": "true"
+                                            },
+                                            {
+                                                "field": "Microsoft.Network/applicationGateways/frontendIPConfigurations[*].name",
+                                                "notLike": "[concat('*', parameters('frontendSuffix'))]"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "greater": 0
+                            },
+                            {
+                                "count": {
+                                    "field": "Microsoft.Network/applicationGateways/httpListeners[*]",
+                                    "where": {
+                                        "field": "Microsoft.Network/applicationGateways/httpListeners[*].frontendIPConfiguration.id",
+                                        "like": "[concat('*', parameters('frontendSuffix'))]"
+                                    }
+                                },
+                                "greater": 0
+                            }
+                        ]
+                    }
+                ]
+            },
+            "then": {
+                "effect": "[parameters('policyEffect')]"
+            }
+        }
+    }
+}
+```

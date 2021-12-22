@@ -11,6 +11,8 @@ Table of Contents
 
 [Markdown](#markdown)
 
+[PowerShell](#powershell)
+
 Reserved and Controlled Names
 ----------------------
 Before you get started, you should be aware that certain names or strings are reserved and not available for use, or are controlled and will be handled differently.
@@ -263,3 +265,36 @@ Add this child resource to the parent Microsoft.Network/virtualNetworks resource
 |Pre tag with language set to kql|<pre lang="kql">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
 |Pre tag with language set to sql|<pre lang="sql">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
 |Pre tag with language set to json|<pre lang="json">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
+
+PowerShell
+----------
+
+## Download Speeds from PowerShell
+
+**Good** - Invoke-WebRequest allows you to download from PowerShell, but is natively slow as compared to downloading via a browser.
+
+``` PowerShell
+$downloadUri = "https://www.contoso.com/somefolder/somefile.csv"
+$csvFile = "c:\temp\somefile.csv"
+$download = Invoke-WebRequest -Uri $downloadUri -UseBasicParsing
+Set-Content -Path $csvFile -Value $download.Content -Force
+```
+
+**Better** - Turning off the progress bar can turn a 5 minute download into a 10 second download.  Don't forget to turn ProgressPreference back on after the command.
+
+``` PowerShell
+$ProgressPreference = 'SilentlyContinue'
+$downloadUri = "https://www.contoso.com/somefolder/somefile.csv"
+$csvFile = "c:\temp\somefile.csv"
+$download = Invoke-WebRequest -Uri $downloadUri -UseBasicParsing
+Set-Content -Path $csvFile -Value $download.Content -Force
+$ProgressPreference = 'Continue'
+```
+
+**Best** - Though Invoke-WebRequest uses the Net.WebClient internally, the cmdlet also has internal checks that slow downloads, even without the progress bar.  Going to the "source", so to speak, greatly increases download speeds.
+
+``` PowerShell
+$downloadUri = "https://www.contoso.com/somefolder/somefile.csv"
+$csvFile = "c:\temp\somefile.csv"
+(New-Object Net.WebClient).DownloadFile($downloadUri, $csvFile)
+```

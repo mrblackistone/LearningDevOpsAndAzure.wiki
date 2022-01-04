@@ -154,6 +154,29 @@ union withsource = tt SigninLogs, AADManagedIdentitySignInLogs, AADSignInLogs_CL
 | distinct tt, Identity, City, State, Country, ClientAppUsed, UserPrincipalName, AADTenantId, UserType
 ```
 
+### Break Out Logins by Internal/External Users and Application Types
+
+``` sql
+let Timeframe = ago(365d); //Change this to appropriate value.
+let Logins = materialize (
+    union SigninLogs, AADNonInteractiveUserSignInLogs
+    | where TimeGenerated >= Timeframe and UserPrincipalName matches regex "@"
+    | project UPN = UserPrincipalName, Time = bin(TimeGenerated, 1d), IP = IPAddress, ClientAppUsed
+    | distinct UPN, Time, IP, ClientAppUsed
+    | extend IsInternalNetwork = false, Domain = extract("@([A-Za-z0-9.-]+$)", 1, UPN)
+    | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "x.x.x.0/24"), true, IsInternalNetwork) //ExpressRoute
+    | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "y.y.y.128/25"), true, IsInternalNetwork) //NAT Appliance
+    | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "z.z.z.64/26"), true, IsInternalNetwork) //Microsoft Peering
+    | extend IsInternalNetwork = iif(ipv4_is_private(IP), true, IsInternalNetwork)
+    | where isnotnull(IsInternalNetwork)
+);
+let UPD = Logins | distinct UPN, Time, IsInternalNetwork | summarize count(UPN) by Time, IsInternalNetwork;
+Logins
+| evaluate pivot(ClientAppUsed, count(UPN), Time, IsInternalNetwork)
+| join kind=innerunique (UPD) on Time, IsInternalNetwork
+| sort by Time asc
+```
+
 ### Report Failed Logins from Past Two Days
 
 This query combines all failed login events from Azure Active Directory, ADFS, and legacy Active Directory.  Note that this version of the query relies on lookup tables "UserLookupTable" and "SPLookupTable" having specific column names (UserLookupId, UserLookupDisplayName, SPLookupId, SPLookupDisplayName).  Below this query is a version that does not use lookup tables and is should be ready to run in your environment.

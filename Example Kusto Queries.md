@@ -156,6 +156,8 @@ union withsource = tt SigninLogs, AADManagedIdentitySignInLogs, AADSignInLogs_CL
 
 ### Break Out Logins by Internal/External Users and Application Types
 
+This query will provide a daily count of unique users per day per client application used per source (internal network or external).  It also provides total unique users per day per source (internal or external network).  It's important to note that this query will not pick up on UPNs that are GUIDs (often correlated with other log entries that use email addresses as UPNs anyway).  This query also only works for IPv4 addresses and not IPv6 addresses.
+
 ``` sql
 let Timeframe = ago(365d); //Change this to appropriate value.
 let Logins = materialize (
@@ -164,11 +166,13 @@ let Logins = materialize (
     | project UPN = UserPrincipalName, Time = bin(TimeGenerated, 1d), IP = IPAddress, ClientAppUsed
     | distinct UPN, Time, IP, ClientAppUsed
     | extend IsInternalNetwork = false, Domain = extract("@([A-Za-z0-9.-]+$)", 1, UPN)
+    //For the below, add additional lines and ranges are appropriate to your environment.
     | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "x.x.x.0/24"), true, IsInternalNetwork) //ExpressRoute
     | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "y.y.y.128/25"), true, IsInternalNetwork) //NAT Appliance
     | extend IsInternalNetwork = iif(ipv4_is_in_range(IP, "z.z.z.64/26"), true, IsInternalNetwork) //Microsoft Peering
     | extend IsInternalNetwork = iif(ipv4_is_private(IP), true, IsInternalNetwork)
     | where isnotnull(IsInternalNetwork)
+    | distinct UPN, Time, ClientAppUsed, IsInternalNetwork
 );
 let UPD = Logins | distinct UPN, Time, IsInternalNetwork | summarize count(UPN) by Time, IsInternalNetwork;
 Logins
@@ -176,6 +180,15 @@ Logins
 | join kind=innerunique (UPD) on Time, IsInternalNetwork
 | sort by Time asc
 ```
+
+Example:  User with UPN zzz@contoso.com logs in from an external (non-corporate) network via Browser three times on Monday and twice on Tuesday, and also logs in once via Exchange ActiveSync on Monday and once on Tuesday.  The same user also logs in via Desktop clients from within their corporate network twice each day.  The result will look similar to the following:
+
+|IsInternalNetwork|Time|Browser|Exchange ActiveSync|Mobile Apps and Desktop clients|Time1|count_UPN|
+|-----|-----|:-----:|:-----:|:-----:|-----|:-----:|
+|true |1/3/2022|0|0|1|1/3/2022|1|
+|false|1/3/2022|1|1|0|1/3/2022|1|
+|true |1/4/2022|0|0|1|1/4/2022|1|
+|false|1/4/2022|1|1|0|1/4/2022|1|
 
 ### Report Failed Logins from Past Two Days
 

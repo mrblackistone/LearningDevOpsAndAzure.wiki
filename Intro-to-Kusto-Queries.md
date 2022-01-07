@@ -12,11 +12,13 @@
 
 [6. Advanced Expressions - Log Searches](#advanced-expressions-log-searches)
 
-[7. Appendix - Data Types](#appendix-data-types)
+[7. Join versus Union](#join-versus-union)
 
-[8. Appendix - Example Queries](#appendix-example-queries)
+[8. Appendix - Data Types](#appendix-data-types)
 
-[9. Appendix - Cheat Sheet](#appendix-cheat-sheet)
+[9. Appendix - Example Queries](#appendix-example-queries)
+
+[10. Appendix - Cheat Sheet](#appendix-cheat-sheet)
 
 # Introduction
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).
@@ -26,6 +28,7 @@ This may then be followed by Table Formatting operators that are bound together 
 More advanced queries may begin with one or more "let" statements to assign values or queries to variable names (e.g. `let TimeFrame = ago(1d); AzureActivity | where TimeGenerated >= TimeFrame`).  More information on these is found later in this document.
 
 ## Additional Information
+
 Note:  Kusto queries are case-sensitive by default.  References to tables will fail if capitalization does not match.
 
 Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus: `//`
@@ -38,6 +41,30 @@ _d - Number (Double)
 _t - DateTime
 
 ## KQL Best Practices
+
+The most appropriate order to construct a Kusto query is as follows:
+
+- Prepare query
+  - Use **let** to define re-usable values, functions, lookup tables, etc.
+- Obtain data
+  - Use **let** to define sub-queries to be used later, with their own filters
+  - Use **materialize()** to obtain data that should not change in the seconds leading up to the run of another section of the query
+  - Define which **table** you are pulling data from.
+  - Use **join** or **union** to combine data from different tables.
+- Filter data
+  - **where** to restrict the time period of the data first.
+  - **where** to further filer the data.
+  - Use **project** and/or **project-away** to rename and filter columns.
+- Prepare data
+  - Use **tostring()** and **todynamic()** to obtain data from a nested dynamic object.
+  - Use **extract()** to obtain data from within a specific string.
+  - Use **extend** to create a new column using data from existing columns.
+  - **evaluate pivot()** should be used if values in a column need to become their own columns.
+  - **sort** allows you to put records in a specific order.
+- Analyze data
+  - Use **summarize** to create a summary from the prepared data.
+- Display data
+  - **top** to obtain records by top values in a sorted list.
 
 ### Do
 - Use datetime filters first.  Log Analytics is optimized to filter by datetime values.
@@ -514,6 +541,7 @@ AADAuditLogs_CL
 | sort by TimeGenerated desc
 ```
 - Creates a new column named "FinalName", and sets its value to whatever is matched in the part of the RegEx argument that's contained within the parenthesis.  In this example all letters, numbers, and hyphens between "displayName" and ";"
+- The second argument, an integer, determines how extract() functions.  If a 0 is specified, extract will return the entire match.  If a 1 or higher value is specified, extract() will return the first, second, etc. capture group (indicated with parenthesis "()") if there is more than one.
 
 **Example Output**
 
@@ -1038,6 +1066,78 @@ SecurityAlert
 | where AlertName has "SSH brute force"
 | project Hostname = tostring(todynamic(Entities)[0].HostName), Attempts = tostring(todynamic(ExtendedProperties).['Number of failed authentication attempts to host'])
 ```
+
+# Join versus Union
+
+In this section we will walk through demonstrating how some of these commands work.  We'll first start by defining two tables within our query, that we can use to see how different commands interact with them.  When proceeding through this section, ensure that these two table definitions are at the beginning of your query.
+
+Note:  Throughout this section the terms "line" and "record" are inter-changeable.
+
+``` sql
+let Table1 = datatable(ID:int,Date:datetime,Text:string,Boolean:bool,object:dynamic)[
+    1,"2021-01-01","Left table ID 1",true,"{'key':'value1'}",
+    2,"2021-01-01","Left table ID 2",false,"{'key':'value2'}",
+    3,"2021-02-15","Left table ID 3",true,"{'key':'value3'}",
+    3,"2021-02-15","Left table ID 3 again",true,"{'key':'value3again'}",
+    4,"2021-02-15","Left table ID 4",false,"{'key':'value4'}",
+    5,"2021-02-15","Left table ID 5",true,"{'key':'value4'}"
+];
+let Table2 = datatable(Identifier:int, Date:datetime, Description:string, Boolean:bool)[
+    1,"2021-01-01","Right table id 1",false,
+    2,"2021-01-01","Right table id 2",false,
+    3,"2021-02-15","Right table id 3",false,
+    3,"2021-02-15","Right table id 3 again",true
+];
+```
+
+## Join
+
+`Table1 | join kind=innerunique Table2 on $left.ID == $right.Identifier`
+
+Join combines records from different tables into a single record in a new table, based on a shared value.  How this is carried out depends on the kind of join.
+
+By default "join" combines lines from the left (first) table with lines from the right (second) table, based on a shared value in a column within each table.  For example this might be a CorrelationID or UPN.  In our example the specified column is ID for the left table and Identifier for the right table.
+
+All columns from both tables exist in the new table, and any columns that have the same name in both tables have a "1" added to the end of their name if they came from the right table.  In our example the left table's "Boolean" column retains its name, and the one from the right table is renamed "Boolean1"
+
+Different kinds of joins produce different results.
+
+|Kind|Result|
+|-----|-----|
+|**Innerunique**|Default behavior.  Only the first line containing any given value is returned from the left table. Any others are discarded (such as the second "ID:3" from the left table).  This first line from the left table is joined with all matching lines from the right table.  This is why in our example the first ID:3 from the left table appears twice (matches with two different records in the right table), but the second ID:3 doesn't appear at all.|
+|**Inner**|Same as innerunique, but all lines with matching values in the left table are joined to their equivalents in the right table.  In our example this results in 6 lines, a single match on both sides for IDs 1 and 2, and four matches for ID:3 because there are two in the left table and two in the right (2x2=4).|
+|**leftouter**|Same as an inner join, plus all non-matching records from the left table are returned (with empty values for any columns coming from the right table, of course)|
+|**rightouter**|Opposite of a leftouter, so an inner plus all non-matching records from the right table.|
+|**fullouter**|Same as inner, plus all non-matching records from both tables.|
+|**leftanti**<br>(or anti, or leftantisemi)|Returns only **non-matching** records from the left table.|
+|**rightanti**<br>(or rightantisemi)|Returns only **non-matching** records from the right table.|
+|**leftsemi**|Returns all matching records from the left table, but **does not** join the columns from the matching records on the right table.|
+|**rightsemi**|Returns all matching records from the right table, but **does not** join the columns from the matching records on the left table.|
+
+To make it easier, you can think of the terms thusly:
+- Inner:  Inside the overlap between the tables.
+- Outer:  Inner plus anything outside the overlap between the tables.
+- Anti:  Excludes anything inside the overlap between the tables. (An "anti-join", if you will.)
+- Semi:  Half of the join.  Just the records in the overlap from the indicated side.
+
+## Union
+
+Union combines records from two or more tables into a single table.  Unlike **join**, it does not create combined records.
+
+`Table1 | union withsource=SourceTable kind=outer Table2`
+
+This query will produce 10 records, six from the first table and four from the second.
+
+Union also has different kinds:
+
+|Kind|Result|
+|-----|-----|
+|Outer|This is the default.  Returns all records, including all of their columns, from each table.
+|Inner|Returns all of the records from each table, but only columns with the exact same names.  Any columns that don't exist in both tables are discarded.|
+
+There is also an optional **withsource** argument that allows you to add a column that tells you which source table each record originally came from.
+
+## 
 
 # Appendix:  Data Types
 

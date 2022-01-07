@@ -749,8 +749,7 @@ RegEx Tricks
 To extract a substring from a larger string based on what it's
 surrounded by:
 
-**\[regex\]::Match(\$\_,
-\'\\\"nofollow\\\"\>(\[\\w\\s\\d\]+)\</a\>\</span\>\').Groups\[1\].Value**
+`[regex]::Match($_, '\"nofollow\">([\w\s\d]+)</a></span>').Groups[1].Value`
 
 Where \$\_ is the input object (string), and the substring to match is
 encased in parenthesis within the regex. Groups\[1\] calls out the
@@ -758,9 +757,9 @@ BackReference \#1, which is encased in the parenthesis.
 
 Lookahead:
 
-Match the "q" where it is not followed by a "z": **q(?!z)**
+Match the "q" where it is not followed by a "z": `q(?!z)`
 
-Match the "q" where it is followed by a "z": **q(?=z)**
+Match the "q" where it is followed by a "z": `q(?=z)`
 
 Any regex can be in a lookahead. Even capturing groups inside the
 lookahead can be back-referenced both within and outside of the
@@ -768,9 +767,9 @@ lookahead.
 
 Lookbehind:
 
-Match the "q" where it is not preceded by a "z": **(?\<!z)q**
+Match the "q" where it is not preceded by a "z": `(?\<!z)q`
 
-Match the "q" where it is preceded by a "z": **(?\<=z)q**
+Match the "q" where it is preceded by a "z": `(?\<=z)q`
 
 Significant restrictions may exist in Lookbehind regex, so keep it
 simple for these.
@@ -782,10 +781,9 @@ Replacements:
 Note that -replace doesn't change the variable's value, but rather the
 output of the command.
 
-Remove space at beginning of string: **\$variable -replace
-'\^\\s\\b',''**
+Remove space at beginning of string: `$variable -replace '^\s\b',''`
 
-Remove extra spaces in string: **\$variable -replace '\\s+',' '**
+Remove extra spaces in string: `$variable -replace '\s+',' '`
 
 RegEx Examples for Azure
 ------------------------
@@ -801,51 +799,51 @@ Availability Set Name
     with letter number or underscore, and containing all of these plus
     periods and hyphens.
 
-- \[ValidatePattern(\"\^(\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[\\w.-\]{0,78}\\w)\$\")\]
+- `[ValidatePattern("^([a-zA-Z0-9]|[a-zA-Z0-9][\w.-]{0,78}\w)$")]`
 
 IPv4 Address
 
 - **Rules**: (0.0.0.0 through 255.255.255.255)
 
-- \[ValidatePattern(\"\^(25\[0-5\]\|2\[0-4\]\[0-9\]\|1\[0-9\]\[0-9\]\|\[1-9\]\[0-9\]\|\[0-9\]{1})(\\.(25\[0-5\]\|2\[0-4\]\[0-9\]\|1\[0-9\]\[0-9\]\|\[1-9\]\[0-9\]\|\[0-9\]{1})){3}\$\")\]
+- `[ValidatePattern("^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9]{1})(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9]{1})){3}$")]`
 
 IPv4 Address Range (CIDR Notation)
 
 - **Rules**: (0.0.0.0/1 through 255.255.255.255/32)
 
-- \[ValidatePattern(\"\^(25\[0-5\]\|2\[0-4\]\[0-9\]\|1\[0-9\]\[0-9\]\|\[1-9\]\[0-9\]\|\[0-9\])(\\.(25\[0-5\]\|2\[0-4\]\[0-9\]\|1\[0-9\]\[0-9\]\|\[1-9\]\[0-9\]\|\[0-9\])){3}/(3\[0-2\]\|\[1-2\]\[0-9\]\|\[1-9\])\$\")\]
+- `[ValidatePattern("^(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])(\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9][0-9]|[0-9])){3}/(3[0-2]|[1-2][0-9]|[1-9])$")]`
 
 Key Vault Name
 
-- **Rules**: 3-24, alphanumeric and dashes, cannot start with number,
+- **Rules**: Length 3-24, alphanumeric and dashes, cannot start with number,
     begin with letter, end with letter or digit, no consecutive hyphens.
 
-- \[ValidatePattern(\"\^\[a-zA-Z\]((-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,11}\|(-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,10}\[a-zA-Z0-9\]?-?)\[a-zA-Z0-9\]\$\")\]
+- `[ValidatePattern("^[a-zA-Z]((-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,11}|(-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,10}[a-zA-Z0-9]?-?)[a-zA-Z0-9]$")]`
 
 Key Vault URL (Azure Government Only)
 
-- **Rules**: http<span></span>s://validkeyvaultname.vault.usgovcloudapi.net/
+- **Rules**: `https://validkeyvaultname.vault.usgovcloudapi.net/`
 
-- \[ValidatePattern(\"\^https://\[a-zA-Z\]((-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,11}\|(-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,10}\[a-zA-Z0-9\]?-?)\[a-zA-Z0-9\]\\.vault\\.usgovcloudapi\\.net/\$\")\]
+- `[ValidatePattern("^https://[a-zA-Z]((-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,11}|(-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,10}[a-zA-Z0-9]?-?)[a-zA-Z0-9]\.vault\.usgovcloudapi\.net/$")]`
 
 Key Vault URL (Azure Commercial Only)
 
-- **Rules**: http<span></span>s://validkeyvaultname.vault.azure.net/
+- **Rules**: `https://validkeyvaultname.vault.azure.net/`
 
-- \[ValidatePattern(\"\^https://\[a-zA-Z\]((-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,11}\|(-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,10}\[a-zA-Z0-9\]?-?)\[a-zA-Z0-9\]\\.vault\\.azure\\.net/\$\")\]
+- `[ValidatePattern("^https://[a-zA-Z]((-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,11}|(-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,10}[a-zA-Z0-9]?-?)[a-zA-Z0-9]\.vault\.azure\.net/$")]`
 
 Key Vault Resource ID
 
 - **Rules**:
-    /subscriptions/01234567-89ab-cdef-4444-555555555555/resourceGroups/rgName/providers/Microsoft.KeyVault/vaults/validVaultName
+    `/subscriptions/01234567-89ab-cdef-4444-555555555555/resourceGroups/rgName/providers/Microsoft.KeyVault/vaults/validVaultName`
 
-- \[ValidatePattern(\"\^/subscriptions/\[a-f0-9\]{8}-\[a-f0-9\]{4}-\[a-f0-9\]{4}-\[a-f0-9\]{4}-\[a-f0-9\]{12}/resourceGroups/\[\\w.()-\]{0,89}\[\\w()-\]/providers/Microsoft.KeyVault/vaults/\[a-zA-Z\]((-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,11}\|(-\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9\]?){1,10}\[a-zA-Z0-9\]?-?)\[a-zA-Z0-9\]\$\")\]
+- `[ValidatePattern("^/subscriptions/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/resourceGroups/[\w.()-]{0,89}[\w()-]/providers/Microsoft.KeyVault/vaults/[a-zA-Z]((-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,11}|(-[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9]?){1,10}[a-zA-Z0-9]?-?)[a-zA-Z0-9]$")]`
 
 Location (Azure Government)
 
 - **Rules**: N/A
 
-- \[ValidateSet(\"usgovvirginia\",\"usgoviowa\",\"usgovtexas\",\"usgovarizona\")\]
+- `[ValidateSet("usgovvirginia","usgovtexas","usgovarizona")]`
 
 NSG Name
 
@@ -853,17 +851,17 @@ NSG Name
     with letter number or underscore, and containing all of these plus
     periods and hyphens.
 
-- \[ValidatePattern(\"\^(\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[\\w.-\]{0,78}\\w)\$\")\]
+- `[ValidatePattern("^([a-zA-Z0-9]|[a-zA-Z0-9][\w.-]{0,78}\w)$")]`
 
-- Note: First part of Or statement \"\|\" required to allow for
+- Note: First part of Or statement a pipe "|" is required to allow for
     single-character name. Second part allows for 2-80 characters.
 
 Resource Group Name
 
 - **Rules**: 1-90 characters, Alphanumeric, underscore, period,
-    parenthesis, and hyphen. Can\'t end in period.
+    parenthesis, and hyphen. Can't end in period.
 
-- \[ValidatePattern(\"\^\[\\w.()-\]{0,89}\[\\w()-\]\$\")\]
+- `[ValidatePattern("^[\w.()-]{0,89}[\w()-]$")]`
 
 Subnet Name
 
@@ -871,9 +869,9 @@ Subnet Name
     ending a with letter, number, or underscore, and containing any of
     these plus periods and hyphens.
 
-- \[ValidatePattern(\"\^(\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[\\w.-\]{0,78}\\w)\$\")\]
+- `[ValidatePattern("^([a-zA-Z0-9]|[a-zA-Z0-9][\w.-]{0,78}\w)$")]`
 
-- Note: First part of Or statement \"\|\" required to allow for
+- Note: First part of Or statement a pipe "|" is required to allow for
     single-character name. Second part allows for 2-80 characters.
 
 Subscription ID
@@ -881,8 +879,7 @@ Subscription ID
 - **Rules**: Hyphen-separated groups of lower-case hexadecimal
     characters in the pattern 8-4-4-4-12
 
-- \[ValidatePattern(\"\^\[a-f0-9\]{8}-\[a-f0-9\]{4}-\[a-f0-9\]{4}-\[a-f0-9\]{4}-\[a-f0-9\]{12}\$\",
-    Options = \'None\')\]
+- `[ValidatePattern("^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$", Options = 'None')]`
 
 Virtual Network Name
 
@@ -890,14 +887,14 @@ Virtual Network Name
     with a letter, number, or underscore, and containing any of these
     plus periods and hyphens.
 
-- \[ValidatePattern(\"\^\[a-zA-Z0-9\]\[\\w.-\]{0,62}\\w\$\")\]
+- `[ValidatePattern("^[a-zA-Z0-9][\w.-]{0,62}\w$")]`
 
 Virtual Machine Name
 
 - **Rules**: 1-15 characters, begin and end with letter or number, can
     also contain hyphens.
 
-- \[ValidatePattern(\"\^(\[a-zA-Z0-9\]\|\[a-zA-Z0-9\]\[a-zA-Z0-9-\]{0,13}\[a-zA-Z0-9\])\$\")\]
+- `[ValidatePattern("^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]{0,13}[a-zA-Z0-9])$")]`
 
 Scripts
 ===================
@@ -924,30 +921,30 @@ can also be assigned to variables outside the param block.
 
 Parameters can be defined and validated, as per the following examples:
 
-- \[Switch\]
+- `Switch`
 
-- \[ValidateRange(60,9999)\]
+- `ValidateRange(60,9999)`
 
-- \[ValidateSet(\"High\",\"Medium\","Low")\]
+- `ValidateSet("High","Medium","Low")`
 
-- \[ValidateScript({Test-Path \$\_ -PathType \'Container\'})\]
+- `ValidateScript({Test-Path $_ -PathType 'Container'})`
 
-- \[Alias(\"CN\",\"MachineName\")\]
+- `Alias("CN","MachineName")`
 
-- \[AllowNull()\] & \[AllowEmptyString()\] &
-    \[AllowEmptyCollection()\]
+- `AllowNull()] & [AllowEmptyString()] &
+    [AllowEmptyCollection()`
 
-- \[ValidateCount(1,5)\]
+- `ValidateCount(1,5)`
 
-- \[ValidateLength(1,15)\]
+- `ValidateLength(1,15)`
 
-- \[ValidatePattern(\"regexHere\")\]
+- `ValidatePattern("regexHere")`
 
-- \[ValidateNotNull()\] & \[ValidateNotNullOrEmpty()\]
+- `ValidateNotNull()] & [ValidateNotNullOrEmpty()`
 
-- \[Parameter(argument=value,argument=value)\]
+- `Parameter(argument=value,argument=value)`
 
-  - Some valid \"parameter\" attribute arguments:
+  - Some valid "parameter" attribute arguments:
 
     -   Mandatory
 
@@ -965,7 +962,7 @@ Parameters can be defined and validated, as per the following examples:
 
 ### Example Parameters with Attributes
 
-```
+``` powershell
 Param (
 
     [Switch]

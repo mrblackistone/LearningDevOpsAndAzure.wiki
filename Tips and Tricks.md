@@ -266,8 +266,8 @@ Add this child resource to the parent Microsoft.Network/virtualNetworks resource
 |Pre tag with language set to sql|<pre lang="sql">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
 |Pre tag with language set to json|<pre lang="json">let rulesets = dynamic(["AzureFirewallApplicationRule","AzureFirewallNetworkRule"]);<br>AzureDiagnostics<br>\| where Category in (rulesets)</pre>|
 
-PowerShell
-----------
+# PowerShell
+
 
 ## Download Speeds from PowerShell
 

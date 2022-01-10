@@ -4,7 +4,7 @@ In this document we step-by-step construct a complex Kusto query from a basic on
 
 Since each reader will have access to different tables depending on their environment, we will define custom tables to work with.  One will be a table named "UserAttempt" that contains information about the status of things users attempted to do and where they were logged in from.  The other will be named "EventAction" detailing actions attempted against resources.
 
-# Example 1
+# Example 1 - Using Correlation IDs
 
 ## Initialize Custom Tables
 

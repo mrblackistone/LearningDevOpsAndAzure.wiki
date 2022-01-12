@@ -962,6 +962,14 @@ Event
 | sort by Computer
 ```
 
+Another example
+
+``` sql
+AzureActivity
+| where TimeGenerated >= ago(1d)
+| project Day = bin(TimeGenerated, 1d), Caller, Category, Level
+| evaluate pivot(Category, dcount(Caller), Day, Level)
+```
 
 ## `prev` and `next`
 

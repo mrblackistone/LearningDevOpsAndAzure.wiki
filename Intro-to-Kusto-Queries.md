@@ -21,17 +21,17 @@
 [10. Appendix - Cheat Sheet](#appendix-cheat-sheet)
 
 # Introduction
-Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table-like mesh of columns and rows).
+Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table composed of columns (attributes) and rows (records)).
 
-This may then be followed by Table Formatting operators that are bound together with the pipe (|) delimiter to filter, combine, sort, summarize, calculate, or otherwise manipulate the data found by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
+This may then be followed by operators that restructure the data in the table, and are bound together with the pipe (|) delimiter.  These operators allow you to filter, combine, sort, summarize, calculate, or otherwise manipulate the data returned by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
 
-More advanced queries may begin with one or more "let" statements to assign values or queries to variable names (e.g. `let TimeFrame = ago(1d); AzureActivity | where TimeGenerated >= TimeFrame`).  More information on these is found later in this document.
+More advanced queries may begin with one or more "let" statements to assign values, tables, queries, or functions to variable names (e.g. `let TimeFrame = ago(1d); AzureActivity | where TimeGenerated >= TimeFrame;`).  More information on these is found later in this document.
 
 ## Additional Information
 
-Note:  Kusto queries are case-sensitive by default.  References to tables will fail if capitalization does not match.
+Note:  Kusto (KQL) queries are case-sensitive by default.  References to tables will fail if capitalization does not match.
 
-Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus: `//`
+Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus (forward slash): `//`
 
 Sometimes you'll see column names that end with an underscore and a single letter.  These indicate that the property is of a specific data type:
 _s - String
@@ -56,7 +56,7 @@ The most appropriate order to construct a Kusto query is as follows:
   - **where** to further filer the data.
   - Use **project** and/or **project-away** to rename and filter columns.
 - Prepare data
-  - Use **tostring()** and **todynamic()** to obtain data from a nested dynamic object.
+  - Use **tostring()** and **todynamic()** to obtain data from a nested dynamic object that's formatted as a string.
   - Use **extract()** to obtain data from within a specific string.
   - Use **extend** to create a new column using data from existing columns.
   - **evaluate pivot()** should be used if values in a column need to become their own columns.
@@ -81,7 +81,7 @@ The most appropriate order to construct a Kusto query is as follows:
 
 ### Don't
 - Do not run queries for the first time without limiting the results using a limit or count at the end.
-- If you are applying conversions (todynamic, tostring, etc.) to billions of records, reshape your query to reduce the data fed into the conversion.
+- If you are applying conversions (todynamic(), tostring(), etc.) to billions of records, reshape your query to reduce the data fed into the conversion.
 - Don't use `tolower(ColumnName) == "lowercasestring"` to do case insensitive comparisons.  Instead use `ColumnName =~ "lowercasestring"`
 - Don't filter on a calculated column, if you can filter on a table column
 
@@ -145,6 +145,7 @@ Note:  Lists of time formatting characters, valid datetime_part arguments, and c
 |Advanced - Tabular and Setup|join|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| join kind=inner (b) on Col1`|
 |Advanced - Tabular and Setup|union|`//`<br>`let a = datatable(Col1:int, Col2:string, Col3:datetime)[`<br>&nbsp;&nbsp;`  10,"Breakfast",datetime(2019-01-01),`<br>&nbsp;&nbsp;`  20,"Lunch",datetime(2019-11-01),`<br>&nbsp;&nbsp;`  10,"Snack",datetime(2018-04-01)`<br>`];`<br>`let b = datatable(Col1:int, Col2:string)[`<br>&nbsp;&nbsp;`  10,"Breakfast",`<br>&nbsp;&nbsp;`  30,"Dinner",`<br>&nbsp;&nbsp;`  10,"Snack"`<br>`];`<br>`a \| union kind=inner (b)`|
 |Advanced - Tabular and Setup|materialize()|`//`<br>`let MyTable1 = materialize( AzureActivity \| where TimeGenerated >= ago(3h) );`<br>`let MyTable2 = materialize( AzureMetrics \| where TimeGenerated >= ago(3h) );`<br>`MyTable1 \| union kind=inner (MyTable2)`|
+|Advanced - Tabular and Setup|pivot()|`//Pivots the values of one column into column names, and then summarizes something else for each of them.`<br>`Event \| project Computer, EventLevelName \| evaluate pivot(EventLevelName) \| sort by Computer`|
 |Advanced - Searches|any()|`//Retrieve random record`<br>`AzureActivity \| summarize any(*)`|
 |Advanced - Searches|arg_max()<br>arg_min()|`//Return all rows with the largest value in the CounterValue column for each value in the CounterName column`<br>`Perf \| summarize arg_max(CounterValue, *) by CounterName \| sort by CounterName asc`|
 |Advanced - Searches|countif()|`//Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values`<br>`Perf \| summarize MyCount = countif(CounterName has "Disk") by CounterName`|
@@ -156,12 +157,11 @@ Note:  Lists of time formatting characters, valid datetime_part arguments, and c
 |Advanced - Searches|mvexpand|`//Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array contents back out into individual rows.`<br>`AzureActivity \| summarize Callers = makeset(Caller) by OperationName \| mvexpand Callers`|
 |Advanced - Searches|max<br>min|`//Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.`<br>`AzureActivity \| summarize max(EventSubmissionTimestamp)`|
 |Advanced - Searches|percentiles()|`//Returns the values for the percentiles provided.`<br>`Perf \| where CounterName == "Disk Transfers/sec" and CounterValue > 0 \| summarize percentiles(CounterValue, 5, 50, 95) by Computer`|
-|Advanced - Searches|pivot()|`//Pivots the values of one column into column names, and then reports counts for each of them.`<br>`Event \| project Computer, EventLevelName \| evaluate pivot(EventLevelName) \| sort by Computer`|
 |Advanced - Searches|prev()<br>next()|`//Returns a value from a column in the previous or next row.  Row set must be serialized first.  Sort order is important.  If there is no previous or next row, nothing is returned.`<br>`let SomeData = datatable ( Index:int, ExampleText:string )[`<br>&nbsp;&nbsp;`1, "Value 01",`<br>&nbsp;&nbsp;`2, "Value 02"`<br>`];`<br>`SomeData \| serialize \| extend PreviousValue = strcat("Previous Value from ExampleText column was ", prev(ExampleText))`|
 |Advanced - Searches|sum|`//Provides the sum (total) of all values in a column.  Value type must be long, integer, double, datetime, timespan, or decimal.`<br>`Perf \| where CounterName == "Bytes Received/sec" \| summarize sum(CounterValue)`|
 |Advanced - Searches|sumif|`//Does the same thing as sum, but only for rows where the second argument evaluates to true.`<br>`Perf \| summarize sumif(CounterValue, CounterName == "Bytes Received/sec")`|
 |Advanced - Searches|top-nested|`//Similar to "top" but supports nesting.  So, for example, if you want the top 3 values from one column for each of the top 3 values of another column.`<br>`Perf`<br>`\| top-nested 3 of Computer with others="Other Computers" by RecordCount=count(),`<br>&nbsp;&nbsp;`top-nested 3 of ObjectName by ObjectNameCount=count(),`<br>&nbsp;&nbsp;`top-nested 2 of CounterName by MaxCounterValue=max(CounterValue)`|
-|Advanced - Searches|parse_json()<br>todynamic()|`//Parses a JSON-formatted object, making its contents available for extraction.`<br>`//If a key within the JSON object contains spaces or special characters, it must be surrounded with brackets and single quotes:  ['property name']`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
+|Advanced - Searches|parse_json()<br>todynamic()|`//Parses a JSON-formatted string, making its contents available for extraction.`<br>`//If a key within the JSON object contains spaces or special characters, it must be surrounded with brackets and single quotes:  ['property name']`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
 |Advanced - Searches|tostring()|`//Converts another data type to a string.`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
 
 # Tabular Expression Statements
@@ -568,7 +568,7 @@ TableName
 
 ### **todynamic()** / **parse_json()** / **toobject()** / **tostring()**
 
-Examples:
+The `todynamic()` and `parse_json()` functions convert a JSON-formatted string into a dynamic data type.  If 
 
 
 
@@ -953,16 +953,47 @@ Perf
 
 ## `pivot`
 
-Example:
+### Example 1
+
+**Input Table**
+
+|Day|Network|User|Event|
+|-----|-----|-----|-----|
+|Tuesday|Internal|Joe|Login|
+|Tuesday|Internal|Sam|Refresh|
+|Friday|External|Joe|Logoff|
+|Friday|Internal|Sam|Login|
+|Friday|External|Alice|Refresh|
+|Friday|External|James|Refresh|
+
+**Command**
+
+``` sql
+//*For each combination of Day and Network, pivot the values from the Event column up
+//into their own columns, then count the distinct users associated with each
+//combination of Day, Network, and each of the new columns.*/
+Table
+| evaluate pivot(Event, dcount(User), Day, Network)
 ```
-//In this example, the command pivots the values of EventLevelName into column names, and then reports counts for each of them by each computer.  If we instead did a summarize count() by Computer, EventLevelName, then there would be a separate line for each combination of Computer and EventLevelName.
+
+**Output Table**
+
+|Day|Network|Login|Refresh|Logoff|
+|-----|-----|-----|-----|-----|
+|Tuesday|Internal|1|1|0|
+|Friday|External|0|2|1|
+|Friday|Internal|1|0|0|
+
+### Example 2
+```sql
+//*In this example, the command pivots the values of EventLevelName into column names, and then reports counts for each of them by each computer.  If we instead did a summarize count() by Computer, EventLevelName, then there would be a separate line for each combination of Computer and EventLevelName.*/
 Event
 | project Computer, EventLevelName
 | evaluate pivot(EventLevelName)
 | sort by Computer
 ```
 
-Another example
+### Example 3
 
 ``` sql
 AzureActivity
@@ -974,10 +1005,10 @@ AzureActivity
 ## `prev` and `next`
 
 ``` sql
-//Returns a value from a column in the previous or next row.
+//*Returns a value from a column in the previous or next row.
 //Row set must be serialized first.
 //Sort order is important.
-//If there is no previous or next row, nothing is returned.
+//If there is no previous or next row, nothing is returned.*/
 let SomeData = datatable ( Index:int, ExampleText:string )[
   1, "Value 01",
   2, "Value 02"

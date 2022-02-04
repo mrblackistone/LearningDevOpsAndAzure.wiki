@@ -1,8 +1,73 @@
 # Introduction
 
-This very short document is intended to introduce you to basic JSON formatting.  Additional information can be found at https://json.org
+This very short document is intended to introduce you to basic JSON formatting, particularly as it pertains to Azure ARM templates and resource definitions.  Additional information on JSON more broadly can be found at https://json.org
 
-## Value Types
+# Step by Step Walkthrough
+
+First, we start with curly braces, which represent an object:  `{}`
+
+An object needs to be described, of course, so we know what the object is.  We do this with key:value pairs that are separated with commas.  We'll use a bicycle as an example:
+
+```json
+{
+    "name": "My Bicycle",
+    "location":  "Home",
+    "type": "vehicles.nonmotorized/bicycles"
+}
+```
+
+Objects can also be logical groupings of traits.  For example, the properties of this specific bicycle such as color and whether it's in ridable condition:
+
+```json
+{
+    "name": "My Bicycle",
+    "location":  "Home",
+    "type": "vehicles.nonmotorized/bicycles",
+    "properties": {
+        "frameColor": "red",
+        "numberOfWheels": 2,
+        "isOperational": true
+    }
+}
+```
+
+We also use brackets to denote arrays:  `[]`  An array is a grouping of values (without keys) and just like the key:value pairs found in objects, the values found in arrays are also comma-separated.  In ARM templates these values are usually all the same type within a given array.  For example:
+
+```json
+[
+    5,
+    6,
+    23,
+    42
+]
+```
+
+We can use an array within our bicycle object:
+
+```json
+{
+    "name": "My Bicycle",
+    "location":  "Home",
+    "type": "vehicles.nonmotorized/bicycles",
+    "properties": {
+        "frameColor": "red",
+        "numberOfWheels": 2,
+        "isOperational": true,
+        "wheelData": [
+            {
+                "size": 18,
+                "location": "front"
+            },
+            {
+                "size": 18,
+                "location": "rear"
+            }
+        ]
+    }
+}
+```
+
+# Value Types
 
 |Type|Symbols|Example|
 |-----|-----|-----|
@@ -19,7 +84,7 @@ This very short document is intended to introduce you to basic JSON formatting. 
 - Arrays are surrounded by brackets [] and contain one or more comma-separated values.  Values can be any of the value types on this list.  In an array in an ARM template values are typically all the same type, but do not have to be.
 
 
-## Basic JSON Format
+# Basic JSON Format
 
 ``` json
 {

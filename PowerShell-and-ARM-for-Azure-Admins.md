@@ -896,6 +896,26 @@ Virtual Machine Name
 
 - `[ValidatePattern("^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]{0,13}[a-zA-Z0-9])$")]`
 
+### RegEx Modes
+
+(?i) makes the regex case insensitive.
+(?c) makes the regex case sensitive. Only supported by Tcl.
+(?x) turn on free-spacing mode.
+(?t) turn off free-spacing mode. Only supported by Tcl.
+(?xx) turn on free-spacing mode, also in character classes. Supported by Perl 5.26 and PCRE2 10.30.
+(?s) for “single line mode” makes the dot match all characters, including line breaks. Not supported by Ruby. In Tcl, (?s) also makes the caret and dollar match at the start and end of the string only.
+(?m) for “multi-line mode” makes the caret and dollar match at the start and end of each line in the subject string. In Ruby, (?m) makes the dot match all characters, without affecting the caret and dollar which always match at the start and end of each line in Ruby. In Tcl, (?m) also prevents the dot from matching line breaks.
+(?p) in Tcl makes the caret and dollar match at the start and the end of each line, and makes the dot match line breaks.
+(?w) in Tcl makes the caret and dollar match only at the start and the end of the subject string, and prevents the dot from matching line breaks.
+(?n) turns all unnamed groups into non-capturing groups. Only supported by .NET, XRegExp, and the JGsoft flavor. In Tcl, (?n) is the same as (?m).
+(?J) allows duplicate group names. Only supported by PCRE and languages that use it such as Delphi, PHP and R.
+(?U) turns on “ungreedy mode”, which switches the syntax for greedy and lazy quantifiers. So (?U)a* is lazy and (?U)a*? is greedy. Only supported by PCRE and languages that use it. Its use is strongly discouraged because it confuses the meaning of the standard quantifier syntax.
+(?d) corresponds with UNIX_LINES in Java, which makes the dot, caret, and dollar treat only the newline character \n as a line break, instead of recognizing all line break characters from the Unicode standard. Whether they match or don’t match (at) line breaks depends on (?s) and (?m).
+(?b) makes Tcl interpret the regex as a POSIX BRE.
+(?e) makes Tcl interpret the regex as a POSIX ERE.
+(?q) makes Tcl interpret the regex as a literal string (minus the (?q) characters).
+(?X) makes escaping letters with a backslash an error if that combination is not a valid regex token. Only supported by PCRE and languages that use it.
+
 Scripts
 ===================
 

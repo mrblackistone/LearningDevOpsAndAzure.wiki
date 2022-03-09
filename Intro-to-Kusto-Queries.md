@@ -20,6 +20,8 @@
 
 [10. Appendix - Cheat Sheet](#appendix-cheat-sheet)
 
+[9. Appendix - Cheat Sheet](#appendix-cheat-sheet)
+
 # Introduction
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table composed of columns (attributes) and rows (records)).
 
@@ -32,6 +34,13 @@ More advanced queries may begin with one or more "let" statements to assign valu
 Note:  Kusto (KQL) queries are case-sensitive by default.  References to tables will fail if capitalization does not match.
 
 Note that comments are sometimes included in the following example queries.  Comments allow you to include a description of how a particular query functions within the query itself and are preceded by a double solidus (forward slash): `//`
+
+Sometimes you'll see column names that end with an underscore and a single letter.  These indicate that the property is of a specific data type:
+_s - String
+_g - GUID stored as string
+_b - Boolean
+_d - Number (Double)
+_t - DateTime
 
 Sometimes you'll see column names that end with an underscore and a single letter.  These indicate that the property is of a specific data type:
 _s - String
@@ -892,7 +901,14 @@ Event | summarize dcount(EventID, 0) by Computer
 Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer
 ```
 
-## `distinct`
+``` sql
+// Same as dcount, but only counts values if they meet the comparison provided in the second argument.
+// The third argument determines the accuracy of the estimate:
+//   0 - Least accurate, 1.6% error
+//   1 - Default, balances accuracy and time, 0.8% error level
+//   2 - Accurate but slow, 0.4% error
+Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer
+```
 
 ``` sql
 // Returns only the columns specified, with one row for each distinct combination of values in those columns.

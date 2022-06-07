@@ -273,13 +273,13 @@ key:
 
 ```json
 {
-    "key1": "This is line 1 for a mapping\nThis is line 2 for a mapping\nAll newline characters are preserved\n The extra space in this line is preserved\n"
+    "key1": "Line 1\nLine 2\nNewlines are preserved\n Extra space is preserved\n"
 }
 ```
 
 ```json
 [
-    "This is line 1 for a node\nThis is line 2 for a node\nAll newline characters are preserved\n The extra space in this line is preserved\n"
+    "Line 1\nLine 2\nNewlines are preserved\n Extra space is preserved\n"
 ]
 ```
 
@@ -288,18 +288,18 @@ key:
 
 ```yaml
 key1: |
-  This is line 1 for a mapping
-  This is line 2 for a mapping
-  All newline characters are preserved
-   The extra space in this line is preserved
+  Line 1
+  Line 2
+  Newlines are preserved
+   Extra space is preserved
 ```
 
 ```yaml
 - |
-  This is line 1 for a node
-  This is line 2 for a node
-  All newline characters are preserved
-   The extra space in this line is preserved
+  Line 1
+  Line 2
+  Newlines are preserved
+   Extra space is preserved
 ```
 
 </td>

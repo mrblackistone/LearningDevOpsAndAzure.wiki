@@ -406,41 +406,41 @@ key1: |
     <td>
 
 ```yaml
-# Description in JSON:          # Name in YAML:
-string: string value            # Mapping, quotes optional for string
-string: 'string value'          # Mapping, quotes optional for string
-integer: 5                      # Mapping
-float: 5.5                      # Mapping
-boolean: true                   # Mapping
-object:                         # Block Mapping
-    objectKey1: value           # Mapping
-    objectKey2: value           # Mapping
+# YAML Code:                  # Name in YAML:
+string: string value          # Mapping, quotes optional
+string: 'string value'        # Mapping, quotes optional
+integer: 5                    # Mapping
+float: 5.5                    # Mapping
+boolean: true                 # Mapping
+object:                       # Block Mapping
+  objectKey1: value           # Mapping
+  objectKey2: value           # Mapping
 
-array1:                         # Block Sequence, not nested - indents optional
-- arrayIndex0                   # Node: Scalar
-- arrayIndex1                   # Node: Scalar
+array1:                       # Block Sequence, indent optional
+- arrayIndex0                 # Node: Scalar
+- arrayIndex1                 # Node: Scalar
 
-array2:                         # Block Sequence, not nested - indents optional
-    - arrayIndex0               # Node: Scalar
-    - arrayIndex1               # Node: Scalar
+array2:                       # Block Sequence, indent optional
+  - arrayIndex0               # Node: Scalar
+  - arrayIndex1               # Node: Scalar
 
 
-objectWithNesting:              # Block Mapping
-    nestedArrayRequiresIndent:  # Block Sequence, nested - indents required
-        - nestedArrayIndex0     # Node: Scalar
-        - nestedArrayIndex1     # Node: Scalar
-    nestedBool: false           # Mapping
-    nestedString: value         # Mapping
-    nestedInt: 9                # Mapping
-    nestedFloat: 9.9            # Mapping
+objectWithNesting:            # Block Mapping
+  nestedArrayRequiresIndent:  # Block Sequence, indent required
+    - nestedArrayIndex0       # Node: Scalar
+    - nestedArrayIndex1       # Node: Scalar
+  nestedBool: false           # Mapping
+  nestedString: value         # Mapping
+  nestedInt: 9                # Mapping
+  nestedFloat: 9.9            # Mapping
 &nbsp;  
 
 # Separate line and indented needed for multiple mappings:
-arrayOfObjects:                 # Block Sequence
-    -                           # Node: Block Mapping
-        key1: value             # Mapping
-        key2: value             # Mapping
-    - key: value                # Node: Mapping, same line for single mapping
+arrayOfObjects:               # Block Sequence
+    -                         # Node: Block Mapping
+        key1: value           # Mapping
+        key2: value           # Mapping
+    - key: value              # Node: Mapping, same line
 
 
 
@@ -450,12 +450,12 @@ inlineObject: {"key1": "val1", "key2": "val2"}  # Flow Mapping
 inlineArray: ["val1", "val2"]                   # Flow Sequence
 
 
-arrayOfArrays:                   # Block Sequence
-    -                            # Node: BLock Sequence
-        - val1                   # Node: Scalar
-        - val2                   # Node: Scalar
-    -                            # Node: Block Sequence
-        - key1: val1             # Node: Mapping
+arrayOfArrays:                 # Value is a block Sequence
+    -                          # Node: BLock Sequence
+        - val1                 # Node: Scalar
+        - val2                 # Node: Scalar
+    -                          # Node: Block Sequence
+        - key1: val1           # Node: Mapping
 ```
 
 </td>

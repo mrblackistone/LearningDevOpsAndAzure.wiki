@@ -467,27 +467,27 @@ arrayOfArrays:                   # Block Sequence
 ## Real-life Example
 
 ```yaml
-parameters:                                    # Mapping string "parameters" to a block mapping value.
-  stage: []                                    # First mapping (string to empty stream sequence) in the "parameters" block mapping.
-  moduleName: $(moduleName)                    # Second mapping (string to string) in the "parameters" block mapping.
+parameters:                                    # Mapping string "parameters" to a block mapping value
+  stage: []                                    # 1st mapping's value is a stream sequence
+  moduleName: $(moduleName)                    # 2nd mapping in the "parameters" block mapping
 
-jobs:                                          # Mapping string "jobs" to a block sequence.
-- job: 'Release_${{ set.environment }}'        # 1st and only node in block sequence begins a block mapping on the same line.
-  dependsOn:                                   # 2nd mapping in the block mapping maps string "dependsOn" to a 2-node block sequence.
-    - Build_${{ set.environment }}             # 1st node in the block sequence is a string.
-    - Release_${{ set.prevenvironment }}       # 2ndt node in the block sequence is a string.
-  pool: 'default'                              # 3rd mapping in the block mapping is string:string.
-  timeoutInMinutes: 30                         # 4th mapping in the block mapping is string:integer.
-  displayName: Release_${{ set.environment }}  # 5th mapping in the block mapping is string:string.
-  steps:                                       # 6th mapping in the block mapping is string:block sequence.
-    - task: PowerShell@2                       # 1st and only node of this block mapping is a mapping.
-  displayName: 'Run Script'                    # 7th mapping in the block mapping is string:string.
-  inputs:                                      # 8th mapping in the block mapping is string:block mapping.
-    targetType: inline                         # 1st mapping of this block mapping is string:string.
-    script: |                                  # 2nd mapping of this block mapping is string:block scalar (multi-line-string).
+jobs:                                          # Mapping string "jobs" to a block sequence
+- job: 'Release_${{ set.environment }}'        # Single node in block sequence begins a block mapping
+  dependsOn:                                   # 2nd mapping's value is a block sequence
+    - Build_${{ set.environment }}             # 1st node in this block sequence
+    - Release_${{ set.prevenvironment }}       # 2ndt node in this block sequence
+  pool: 'default'                              # 3rd mapping in the block mapping
+  timeoutInMinutes: 30                         # 4th mapping in the block mapping
+  displayName: Release_${{ set.environment }}  # 5th mapping in the block mapping
+  steps:                                       # 6th mapping's value is a block sequence
+    - task: PowerShell@2                       # 1st and only node of this block sequence is a mapping
+  displayName: 'Run Script'                    # 7th mapping in the block mapping
+  inputs:                                      # 8th mapping's value is a block mapping
+    targetType: inline                         # 1st mapping of this block mapping
+    script: |                                  # 2nd mapping's value is a block scalar
             write-host "This is a script for ${{ set.environment }}"
             arguments: -Environment "${{ set.environment }}"
-  enabled: true                                # 9th and final mapping in the block mapping is string:boolean.
+  enabled: true                                # 9th and final mapping in the block mapping
 ```
 &nbsp;  
 

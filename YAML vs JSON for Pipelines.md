@@ -273,13 +273,13 @@ key:
 
 ```json
 {
-    "key1": "Line 1\nLine 2\nNewlines are preserved\n Extra space is preserved\n"
+    "key1": "Line 1\nLine 2\n Extra space is preserved\n"
 }
 ```
 
 ```json
 [
-    "Line 1\nLine 2\nNewlines are preserved\n Extra space is preserved\n"
+    "Line 1\nLine 2\n Extra space is preserved\n"
 ]
 ```
 
@@ -290,7 +290,6 @@ key:
 key1: |
   Line 1
   Line 2
-  Newlines are preserved
    Extra space is preserved
 ```
 
@@ -298,7 +297,6 @@ key1: |
 - |
   Line 1
   Line 2
-  Newlines are preserved
    Extra space is preserved
 ```
 

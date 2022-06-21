@@ -3,12 +3,13 @@
 - [Preparation](#preparation)
 - [Pipeline Run Sequence](#pipeline-run-sequence)
 - [Pipeline Basics](#pipeline-basics)
+  - [Variables](#variables)
+  - [Parameters](#parameters)
   - [Name](#name)
   - [Triggers, Pull Requests, and Schedules](#triggers-pull-requests-and-schedules)
     - [Continuous integration CI triggers](#continuous-integration-ci-triggers)
     - [Pull request PR triggers](#pull-request-pr-triggers)
     - [Scheduled triggers](#scheduled-triggers)
-  - [Variables](#variables)
   - [Pool](#pool)
     - [Self-hosted pool](#self-hosted-pool)
     - [Microsoft-hosted pool](#microsoft-hosted-pool)
@@ -16,7 +17,6 @@
     - [Job type: Job](#job-type-job)
     - [Job type: Template](#job-type-template)
     - [Job type: Deployment](#job-type-deployment)
-  - [Parameters](#parameters)
   - [LockBehavior](#lockbehavior)
   - [Resources](#resources)
     - [Builds](#builds)
@@ -40,6 +40,8 @@
   - [Variables Template](#variables-template)
   - [Build Template](#build-template)
   - [Release Template](#release-template)
+- [Appendix](#appendix)
+  - [Troubleshooting](#troubleshooting)
 
 <!-- /TOC -->
 
@@ -109,6 +111,10 @@ steps:
 
 The properties of a pipeline include the following:
 ```yaml
+variables: [ template, group, and/or name ]
+
+parameters: [ parameters ]
+
 name: $(applicationName)-$(Date:yyyyMMdd)$(Rev:.r)
 
 trigger: [ triggerSettings ]
@@ -117,13 +123,9 @@ pr: [ pullRequestSettings ]
 
 schedules: [ cronSchedules ]
  
-variables: [ template, group, and/or name ]
-
 pool: [ poolSettings ]
 
 stages: [ stages ]
-
-parameters: [ parameters ]
 
 lockBehavior: [ lockBehaviorSetting ]
 
@@ -132,13 +134,95 @@ resources: [ resourceTypes ]
 
 See:  https://docs.microsoft.com/en-us/azure/devops/pipelines/get-started/key-pipelines-concepts?view=azure-devops
 
-These properties do not have to be listed in any particular order (because they are a block mapping).  However, the order that items are listed in block sequences does matter, which are used within most of these.  The following sections cover each of these pipeline properties in more detail...
+>**IMPORTANT** Normally the order of a block mapping shouldn't matter like it does with a block sequence.  However, Azure DevOps' interpreter will only replace template expressions that reference variables with the correct values if the variables property has been defined earlier (higher) in the template.  As such you should **ALWAYS** declare your `variables` property first in a template, stage, or job.
+
+The following sections cover each of these pipeline properties in more detail...
+
+&nbsp; 
+
+## Variables
+
+The variables property can contain **either** string pairs **or** a variables list.  The variables property can also reference one or more `templates` using the `template` node.  This allows you to re-use external templates.  This capability is available in `variables`, `stages`, `jobs`, and `steps` (as discussed later).
+
+> **REMINDER**: The Variables property of a pipeline, stage, or job should be defined **first**, before all other properties, so its values are available to any template expressions that appear further down.
+
+Using string pairs (not preferred):
+```yaml
+variables:
+  string: string # Name/value pairs.
+```
+
+Using a variables list (preferred):
+```yaml
+variables:
+  - template: string   # Required as first property. Path to template file containing variables.
+    parameters:        # Parameters to map into the variables template.
+      string: string   # Name/value pairs.
+  - group: string      # Required as first property. Variable group name.
+  - name: string       # Required as first property. Variable name.
+    value: string      # Variable value.
+    readonly: boolean  # Optional.  Whether a YAML variable is read-only--default is false.  (false,n,no,off,on,true,y,yes)
+```
+
+Example:
+```yaml
+variables:
+  - template: ContosoApp/ContosoApp.variables.yaml
+    parameters:
+      ComponentName: ${{ variables.ComponentName }}
+  - group: ContosoApp_Variable_Group
+  - name: ComponentName
+    value: Core
+    readonly: true
+```
+
+&nbsp; 
+
+## Parameters
+
+The `parameters` property specifies the runtime parameters passed to a pipeline.  In the root pipeline file, these values can be passed in when the pipeline run is initiated, such as through the Azure DevOps GUI.  In linked template files, values for those parameters are supplied by the parent (calling) template.
+
+The "values" property of a parameter provides "set"-type input validation for *strings*, and cannot be used for objects.  However, the "default" property, which provides a default value, can contain an object if the parameter type is also "object".
+
+Additionally, while a variable can reference a parameter as its value, a parameter cannot reference a variable's value as its default value.  From a logical standpoint, values flow from inputs to parameters to variables and other references.
+
+>**NOTE**: The restriction on the `variables` property that it must appear in a document before the template expressions that reference it **does not apply** to `parameters`.
+
+```yaml
+parameters:
+  - name: string         # Required as first property. Parameter name.
+    displayName: string  # Human-readable name for the parameter.
+    type: string         # Parameter type. Required. (boolean,container,containerList,deployment,deploymentList,environment,filePath,job,jobList,number,object,pool,secureFile,serviceConnection,stage,stageList,step,stepList,string)
+    default: any         # Default value if none is specified.
+    values: [ string ]   # Allowed parameter values.
+```
+
+Example:
+```yaml
+parameters:
+  - name: ComponentName
+    displayName: Application sub-component
+    type: string
+    default: Core
+    values:
+      - Core
+      - Networking
+      - ETL
+  - name: prodStages
+    displayName: Main branch deployment stages
+    type: object
+    default:
+      - test
+      - staging
+      - prod
+```
 
 &nbsp; 
 
 ## Name
 
-The `name` property can be populated with values found in the variables section or template.  It is meant to serve as a unique identifier for each run of the pipeline.
+The `name` property can be populated with values found in the variables section or template.  It is meant to serve as a unique identifier for each run of the pipeline.  It is also referred to as the **build number**.  If you do not declare a custom name, Azure DevOps will assign a unique value using a default format (e.g. yyyyMMdd.r or the date plus an incrementing revision number).
+
 ```yaml
 name: string # Pipeline run number.
 ```
@@ -302,42 +386,6 @@ See:  https://docs.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/schedu
 
 &nbsp; 
 
-## Variables
-
-The variables property can contain **either** string pairs **or** a variables list.  The variables property can also reference one or more `templates` using the `template` node.  This allows you to re-use external templates.  This capability is available in `variables`, `stages`, `jobs`, and `steps` (as discussed later).
-
-Using string pairs (not preferred):
-```yaml
-variables:
-  string: string # Name/value pairs.
-```
-
-Using a variables list (preferred):
-```yaml
-variables:
-  - template: string   # Required as first property. Path to template file containing variables.
-    parameters:        # Parameters to map into the variables template.
-      string: string   # Name/value pairs.
-  - group: string      # Required as first property. Variable group name.
-  - name: string       # Required as first property. Variable name.
-    value: string      # Variable value.
-    readonly: boolean  # Optional.  Whether a YAML variable is read-only--default is false.  (false,n,no,off,on,true,y,yes)
-```
-
-Example:
-```yaml
-variables:
-  - template: ContosoApp/ContosoApp.variables.yaml
-    parameters:
-      ComponentName: ${{ variables.ComponentName }}
-  - group: ContosoApp_Variable_Group
-  - name: ComponentName
-    value: Core
-    readonly: true
-```
-
-&nbsp; 
-
 ## Pool
 
 The `pool` property of a pipeline tells it which build agent pool to use, or which OS in a hosted pool to use.
@@ -377,6 +425,20 @@ pool:
   vmImage: ubuntu-latest
 ```
 Default is 'ubuntu-latest' and other valid values include 'macOS-latest' and 'windows-latest'.
+
+You can also specify an the image version:
+- vmImage: windows-latest # Same as 2022, as of 25 May 2022
+- vmImage: ubuntu-latest # Same as 20.04, as of 25 May 2022
+- vmImage: macOS-latest # Same as 11, as of 25 May 2022
+- vmImage: windows-2022
+- vmImage: windows-2019
+- vmImage: ubuntu-22.04
+- vmImage: ubuntu-20.04
+- vmImage: ubuntu-18.04
+- vmImage: macOS-12
+- vmImage: macOS-11
+- vmImage: macOS-10.15
+
 
 See:  https://docs.microsoft.com/en-us/azure/devops/pipelines/agents/hosted?view=azure-devops&tabs=yaml#use-a-microsoft-hosted-agent
 
@@ -581,43 +643,6 @@ jobs:
 ```
 
 From:  https://docs.microsoft.com/en-us/azure/devops/pipelines/process/deployment-jobs?view=azure-devops
-
-&nbsp; 
-
-## Parameters
-
-The `parameters` property specifies the runtime parameters passed to a pipeline.  In the root pipeline file, these values can be passed in when the pipeline run is initiated, such as through the Azure DevOps GUI.  In linked template files, values for those parameters are supplied by the parent (calling) template.
-
-The "values" property of a parameter provides "set"-type input validation for *strings*, and cannot be used for objects.  However, the "default" property, which provides a default value, can contain an object if the parameter type is also "object".
-
-```yaml
-parameters:
-  - name: string         # Required as first property. Parameter name.
-    displayName: string  # Human-readable name for the parameter.
-    type: string         # Parameter type. Required. (boolean,container,containerList,deployment,deploymentList,environment,filePath,job,jobList,number,object,pool,secureFile,serviceConnection,stage,stageList,step,stepList,string)
-    default: any         # Default value if none is specified.
-    values: [ string ]   # Allowed parameter values.
-```
-
-Example:
-```yaml
-parameters:
-  - name: ComponentName
-    displayName: Application sub-component
-    type: string
-    default: Core
-    values:
-      - Core
-      - Networking
-      - ETL
-  - name: prodStages
-    displayName: Main branch deployment stages
-    type: object
-    default:
-      - test
-      - staging
-      - prod
-```
 
 &nbsp; 
 
@@ -919,7 +944,7 @@ There are three different types of variable references within a pipeline:
 
 | Type                          | Example                    | Description                                       |
 |-------------------------------|----------------------------|---------------------------------------------------|
-| Template expression variables | `${{ variables.varName }}` | Processed at compile time, before runtime starts. |
+| Template expressions | `${{ variables.varName }}` | Processed at compile time, before runtime starts. |
 | Macro syntax variables        | `$(varName)`               | Processed during runtime before a task runs.      |
 | Runtime expressions           | `$[variables.varName]`     | Also processed during runtime but designed for use with conditions and expressions |
 
@@ -1314,7 +1339,7 @@ parameters:
   moduleName: $(moduleName)
 
 jobs:
-  - ${{ each set in parameters.stage }}:
+  - ${{ each set in parameters.Stage }}:
     - job: 'Build_${{ set.environment }}'
       steps:
       - task: PowerShell@2
@@ -1362,7 +1387,7 @@ parameters:
   moduleName: $(moduleName)
 
 jobs:
-  - ${{ each set in parameters.stage }}:  # This creates one job node for each node in the "stage" parameter.
+  - ${{ each set in parameters.Stage }}:  # This creates one job node for each node in the "stage" parameter.
     - job: 'Release_${{ set.environment }}'
       dependsOn:
         - Build_${{ set.environment }}
@@ -1382,3 +1407,13 @@ jobs:
             -Environment "${{ set.environment }}"
         enabled: true
 ```
+
+&nbsp;  
+
+# Appendix
+
+&nbsp;  
+
+## Troubleshooting
+
+- To troubleshoot template expression variable replacements, export your pipeline run's logs and then open the initializeLog.txt file.  It will show you how it evaluates your template and what the result it.

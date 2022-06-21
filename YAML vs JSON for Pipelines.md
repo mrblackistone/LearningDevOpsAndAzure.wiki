@@ -1,5 +1,6 @@
 <!-- TOC -->
 
+- [Introduction](#introduction)
 - [Preparation](#preparation)
 - [Definitions](#definitions)
 - [JSON vs YAML Terminology](#json-vs-yaml-terminology)
@@ -19,6 +20,12 @@
 
 &nbsp;  
 
+# Introduction
+
+The purpose of this document is to help those who have experience using JSON to be able to translate JSON structures into their YAML equivalents.  This is the first step toward supporting YAML-based definition files for Azure, such as Bicep templates and YAML multistage pipelines.
+
+&nbsp;  
+
 # Preparation
 
 1. Download the **Azure Pipelines** extension for VS Code.
@@ -34,19 +41,20 @@
 
 In JSON (which is a subset of YAML), and specifically in Azure ARM templates, the following data types and collections exist:
 
-- String:  A collection of 0 or more characters.
-- Boolean:  A value that is only either `true` or `false`.
-- Number:  Normally integers in Azure ARM templates, but can also be floating point numbers (e.g. 5.7).
-- Object:  A collection of one or more key:value pairs.<sup>1</sup>
-- Array:  A collection of zero or more values.<sup>1</sup>
+- **String**:  A collection of 0 or more characters.
+- **Boolean**:  A value that is only either `true` or `false`.
+- **Number**:  Normally integers in Azure ARM templates, but can also be floating point numbers (e.g. 5.7).
+- **Object**:  A collection of one or more key:value pairs.<sup>1</sup>
+- **Array**:  A collection of zero or more values.<sup>1</sup>
 
-Note 1: Values can be any of the data types or collections listed in this section.
+>Note 1: Values can be any of the data types or collections listed in this section.
 
 In YAML these data types and collections have different names:
-- In YAML a **node** represents a single native data structure (any one of the above).
-- Strings, booleans, and numbers are collectively called **scalar** nodes in YAML.
-- Arrays are called **Sequence** nodes in YAML and are an ordered series of zero or more nodes.
-- Objects are called called **Mapping** nodes in YAML and are an unordered series of key:value pairs where the keys are unique strings and the values can be any node type.
+
+- In YAML a **node** represents a single data structure (any one of the above) in an array.
+- Strings, booleans, and numbers are collectively called **scalars** in YAML.
+- Arrays are called **sequences** in YAML and are an ordered series of one or more nodes.
+- Objects are called called **mappings** in YAML and are an unordered series of key:value pairs where the keys are unique strings and the values can be any node type.
 
 YAML also allows for additional data types such as binary, datetime, etc.
 
@@ -65,8 +73,8 @@ YAML also allows for additional data types such as binary, datetime, etc.
 | **Array** on one line             | **Flow Sequence**      |
 | **Object** on one line            | **Flow Mapping**       |
 
-- When the first non-space character on a line is a hyphen followed by a whitespace character in YAML, that means it's the beginning of some sort of value (node).
-- When a line's first non-space characters are a string followed by a colon and then another whitespace character, that string is a key (mapping), and what follows is its value.
+- In YAML, when the first non-space character on a line is a hyphen followed by a whitespace character, that means it's the beginning of some sort of value (node).
+- When a line's first non-space characters are a string followed by a colon and then a whitespace character, that string is the key (of a mapping), and what follows is its value.
 
 &nbsp;  
 
@@ -101,10 +109,10 @@ From 3.1:  https://yaml.org/spec/1.2.2/#31-processes
 
 - Arrays/Sequences:
   - In JSON an array is enclosed in brackets and contains comma-separated values.
-  - In YAML a sequence is (normally) indented from its initiating node or mapping and each node begins with a hyphen and a whitespace character "`- `"
+  - In YAML a block sequence is (normally) indented from its initiating node or mapping and each node begins with a hyphen and a whitespace character "`- `"
 - Objects/Flow Mappings:
   - In JSON an object is enclosed in braces and contains comma-separated key:value pairs.
-  - In YAML a flow mapping is indented from its initiating key or node, and contains newline-separated key:value pairs that begin with a scalar, colon, and whitespace character "`string: `".
+  - In YAML a block mapping is indented from its initiating key or node, and contains newline-separated key:value pairs that begin with a scalar, colon, and whitespace character "`string: `".
   
 &nbsp;  
 
@@ -484,7 +492,8 @@ jobs:                                          # Mapping string "jobs" to a bloc
   displayName: 'Run Script'                    # 7th mapping in the block mapping
   inputs:                                      # 8th mapping's value is a block mapping
     targetType: inline                         # 1st mapping of this block mapping
-    script: |                                  # 2nd mapping's value is a block scalar
+    #                                          # 2nd mapping's value is a block scalar:
+    script: |
             write-host "This is a script for ${{ set.environment }}"
             arguments: -Environment "${{ set.environment }}"
   enabled: true                                # 9th and final mapping in the block mapping

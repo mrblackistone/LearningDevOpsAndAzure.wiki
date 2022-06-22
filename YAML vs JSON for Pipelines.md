@@ -281,13 +281,13 @@ key:
 
 ```json
 {
-    "key1": "Line 1\nLine 2\n Extra space is preserved\n"
+    "key1": "Line 1\nLine 2\n Extra space is kept\n"
 }
 ```
 
 ```json
 [
-    "Line 1\nLine 2\n Extra space is preserved\n"
+    "Line 1\nLine 2\n Extra space is kept\n"
 ]
 ```
 
@@ -298,14 +298,14 @@ key:
 key1: |
   Line 1
   Line 2
-   Extra space is preserved
+   Extra space is kept
 ```
 
 ```yaml
 - |
   Line 1
   Line 2
-   Extra space is preserved
+   Extra space is kept
 ```
 
 </td>
@@ -476,27 +476,26 @@ arrayOfArrays:                 # Value is a block Sequence
 
 ```yaml
 parameters:                                    # Mapping string "parameters" to a block mapping value
-  stage: []                                    # 1st mapping's value is a stream sequence
-  moduleName: $(moduleName)                    # 2nd mapping in the "parameters" block mapping
+  Stage: []                                    # 1st mapping's value is a stream sequence
+  ModuleName: $(moduleName)                    # 2nd mapping in the "parameters" block mapping
 
 jobs:                                          # Mapping string "jobs" to a block sequence
-- job: 'Release_${{ set.environment }}'        # Single node in block sequence begins a block mapping
+- job: 'Release_${{ parameters.Stage }}'       # Single node in block sequence begins a block mapping
   dependsOn:                                   # 2nd mapping's value is a block sequence
-    - Build_${{ set.environment }}             # 1st node in this block sequence
-    - Release_${{ set.prevenvironment }}       # 2ndt node in this block sequence
-  pool: 'default'                              # 3rd mapping in the block mapping
+    - Build_${{ parameters.Stage }}            # Only node in this block sequence
+  pool: default                                # 3rd mapping in the block mapping
   timeoutInMinutes: 30                         # 4th mapping in the block mapping
-  displayName: Release_${{ set.environment }}  # 5th mapping in the block mapping
+  displayName: Release_${{ parameters.Stage }} # 5th mapping in the block mapping
   steps:                                       # 6th mapping's value is a block sequence
     - task: PowerShell@2                       # 1st and only node of this block sequence is a mapping
-  displayName: 'Run Script'                    # 7th mapping in the block mapping
-  inputs:                                      # 8th mapping's value is a block mapping
-    targetType: inline                         # 1st mapping of this block mapping
-    #                                          # 2nd mapping's value is a block scalar:
-    script: |
+      displayName: 'Run Script'                # 7th mapping in the block mapping
+      inputs:                                  # 8th mapping's value is a block mapping
+        targetType: inline                     # 1st mapping of this block mapping
+        #                                      # 2nd mapping's value is a block scalar:
+        script: |
             write-host "This is a script for ${{ set.environment }}"
             arguments: -Environment "${{ set.environment }}"
-  enabled: true                                # 9th and final mapping in the block mapping
+      enabled: true                            # 9th and final mapping in the block mapping
 ```
 &nbsp;  
 
@@ -539,7 +538,7 @@ BlockSequence: !!seq
 
 FlowSequence: !!seq [ Val1, Val2, Val3 ]
 
-BlocString: !!str | -
+BlockString: !!str | -
   Line 1 of the string
   Line 2 of the string
 

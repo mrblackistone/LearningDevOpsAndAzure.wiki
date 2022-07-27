@@ -8,25 +8,33 @@
 - [End-to-End SSL](#end-to-end-ssl)
 - [End-to-End SSL with Custom Domain on Front End](#end-to-end-ssl-with-custom-domain-on-front-end)
 - [End-to-End SSL with Custom Domain](#end-to-end-ssl-with-custom-domain)
+- [Appendix](#appendix)
+  - [Application Gateway Detailed Diagram](#application-gateway-detailed-diagram)
 
 <!-- /TOC -->
 
 # Introduction
 
-This wiki is meant to present deployment patterns for an App Service that's protected by an Application Gateway.
+This wiki is meant to present potential deployment patterns for an App Service that's protected by an Application Gateway.
 
 The example endpoints provided below are associated with the Azure U.S. Government sovereign cloud.  Azure Commercial cloud and other sovereign clouds will have different endpoint URIs.  They are provided only to illustrate what type of service or URI is used at any given point in each pattern.
 
 Summary
 
-| Pattern                                         | Configuration | Security          | App Service<br>AAD Auth? | Best Practice? |
+| Pattern                                         | Configuration | Security          | App Service<br>AAD Auth? | Recommended? |
 |-------------------------------------------------|:-------------:|:-----------------:|:------------------------:|:--------------:|
-| HTTP Only                                       | Very Easy     | Very Insecure     | No                       | No             |
-| HTTP w/ IP Rule                                 | Very Easy     | Insecure          | No                       | No             |
-| Front End SSL                                   | Easy          | Moderately Secure | No                       | No             |
-| End-to-End SSL                                  | Easy          | Secure            | No                       | No             |
-| End-to-End SSL<br>w/ Custom Domain on Front End | Easy          | Secure            | No                       | No             |
-| End-to-End SSL<br>w/ Custom Domain on Both Ends | Hard          | Very secure       | Yes                      | Yes            |
+| HTTP Only                                       | Easy          | Very Insecure     | No                       | No             |
+| HTTP w/ IP Rule                                 | Easy          | Insecure          | No                       | No             |
+| Front End SSL                                   | Medium        | Moderately Secure | No                       | No             |
+| End-to-End SSL                                  | Medium        | Secure            | No                       | No             |
+| End-to-End SSL<br>w/ Custom Domain on Front End | Medium-Hard   | Secure            | No                       | No             |
+| End-to-End SSL<br>w/ Custom Domain at Both Ends | Medium        | Very Secure       | Yes                      | Yes            |
+
+Note:  The bottom-most solution is recommended overall for production workloads because having a different host name at the app gateway than the one that's provided to the back-end website can lead to cookies or redirect URLs that don't work properly. For example, session state can get lost, authentication can fail, or back-end URLs can inadvertently be exposed to end users. You can avoid these problems by preserving the host name of the initial request so that the website sees the same domain as the web browser.  See:  https://docs.microsoft.com/en-us/azure/application-gateway/configure-web-app
+
+See best practices relating to host name preservation:  https://docs.microsoft.com/en-us/azure/architecture/best-practices/host-name-preservation
+
+&nbsp;  
 
 # HTTP Only
 
@@ -34,10 +42,10 @@ Summary
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Very Easy**            |
+| Configuration        | **Easy**            |
 | Security             | **Insecure**             |
 | App Service AAD Auth | **No**                   |
-| Recommended for      | Initially testing integration of Application Gateway with an App Service. |
+| Can be used for      | Initial testing and integration of Application Gateway with an App Service. |
 
 - Incredibly easy to set up&mdash;no certificates need to be created.
 - HTTP all of the way through.
@@ -50,6 +58,7 @@ Summary
 - Cannot access your website using:
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
+- Mismatch between hostnames can cause issues or require rewrite rules.
 
 The simplest implementation is to simply stand up an Application Gateway, add your App Service as a back end pool, and browse to the URI for the Application Gateway's front end IP address.  However, traffic can circumvent the Application Gateway by simply browsing to the App Service's URI, and traffic is both subject to man-in-the-middle attacks and is unencrypted by default.
 
@@ -63,10 +72,10 @@ The main purpose for this configuration is when you are initially developing the
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Very Easy**            |
+| Configuration        | **Easy**            |
 | Security             | **Insecure**             |
 | App Service AAD Auth | **No**                   |
-| Recommended for      | Use as a starting point when you're ready to begin integrating HTTPS capabilities into your Application Gateway and App Service architecture. |
+| Can be used for      | A starting point when you're ready to begin integrating HTTPS capabilities into your Application Gateway and App Service architecture. |
 
 - Incredibly easy to set up&mdash;no certificates need to be created.
 - HTTP all of the way through.
@@ -79,6 +88,7 @@ The main purpose for this configuration is when you are initially developing the
    - App Service Microsoft-managed domain name
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
+- Mismatch between hostnames can cause issues or require rewrite rules.
 
 This implementation is as simple as the last, but inbound traffic to the App Service is restricted to that which comes through the Application Gateway first.  The HTTP listener and HTTP back end can be used to test that both the Application Gateway and the App Service are still functional while you develop and add your HTTPS configurations to the solution.  This implementation is not recommended for production use.
 
@@ -91,10 +101,10 @@ This implementation is as simple as the last, but inbound traffic to the App Ser
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Easy**                 |
+| Configuration        | **Medium**               |
 | Security             | **Moderately Secure**    |
 | App Service AAD Auth | **No**                   |
-| Recommended for      | Production workloads that do not handle any sensitive data. |
+| Can be used for      | Workloads that do not handle any sensitive data. |
 
 - Incredibly easy to set up&mdash;no certificates need to be created.
 - HTTPS to front end.  Public traffic is secured with TLS.
@@ -107,6 +117,7 @@ This implementation is as simple as the last, but inbound traffic to the App Ser
    - App Service Microsoft-managed domain name
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
+- Mismatch between hostnames can cause issues or require rewrite rules.
 
 In this configuration you have added an HTTPS listener to the Application Gateway, so traffic traversing the internet is encrypted/secured using TLS.  Traffic to the App Service from the Application Gateway is still using HTTP, but traverses the Azure Backbone network and not the public internet.
 
@@ -124,10 +135,10 @@ This configuration is the minimum recommendation for a production workload.
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Easy**                 |
+| Configuration        | **Medium**               |
 | Security             | **Secure**               |
 | App Service AAD Auth | **No**                   |
-| Recommended for      | Production workloads that handle sensitive data where a custom domain is not desired and where authentication is application-based or will not be used. |
+| Can be used for      | Workloads that handle sensitive data where a custom domain is not desired and where authentication is application-based or will not be used. |
 
 - Incredibly easy to set up&mdash;no certificates need to be created.
 - HTTPS to front end using custom domain via:
@@ -143,6 +154,7 @@ This configuration is the minimum recommendation for a production workload.
    - App Service Microsoft-managed domain name
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
+- Mismatch between hostnames can cause issues or require rewrite rules.
 
 &nbsp;  
 
@@ -153,33 +165,32 @@ This configuration is the minimum recommendation for a production workload.
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Easy**                 |
+| Configuration        | **Medium-Hard**          |
 | Security             | **Secure**               |
 | App Service AAD Auth | **No**                   |
-| Recommended for      | Production workloads that handle sensitive data with a custom domain name and where authentication is application-based or will not be used. |
+| Can be used for      | Workloads that handle sensitive data with a custom domain name and where authentication is application-based or will not be used. |
 
 - HTTPS to front end using custom domain via CNAME or A record.
 - HTTPS to back end using well-known CA.
 - More secure than having HTTP back end.
 - Cannot use Azure AD authentication via the App Service.
+- Mismatch between hostnames can cause issues or require rewrite rules.
 
 &nbsp;  
 
 # End-to-End SSL with Custom Domain
 
-Note:  This solution is recommended overall for production workloads because having a different host name at the app gateway than the one that's provided to the back-end website can lead to cookies or redirect URLs that don't work properly. For example, session state can get lost, authentication can fail, or back-end URLs can inadvertently be exposed to end users. You can avoid these problems by preserving the host name of the initial request so that the website sees the same domain as the web browser.  See:  https://docs.microsoft.com/en-us/azure/application-gateway/configure-web-app
-
-See best practices:  https://docs.microsoft.com/en-us/azure/architecture/best-practices/host-name-preservation
+**This pattern is recommended for production workloads.**
 
 ![Application Gateway with custom domain front and back end](images/appgatewaypattern06.png "Application Gateway with custom domain front and back end")
 
 
 |                      |                          |
 |----------------------|--------------------------|
-| Configuration        | **Hard**                 |
+| Configuration        | **Medium**               |
 | Security             | **Most Secure**          |
 | App Service AAD Auth | **Yes**                  |
-| Recommended for      | Production workloads that handle sensitive data with a custom domain name and where authentication will be provided configured on the App Service using Azure AD. |
+| Can be used for      | Any workload, but especially production workloads that handle sensitive data with a custom domain name and where authentication will be configured on the App Service using Azure AD. |
 
 - HTTPS to front end using custom domain via:
   - (Preferred) A 'CNAME' record associated to Application Gateway's front end public IP's URI, or...
@@ -206,11 +217,23 @@ App Service-level AAD authentication behind an Application Gateway requires the 
    - Includes the private key.
    - Includes all certificates in the certification path to the root CA
 - Create a **CER** public key file generated from the PFX.
-- The PFX uploaded to Key Vault (preferred) and referenced by the App Gateway's listener, or uploaded to the listener itself.
-- The PFX also uploaded Key Vault (preferred) and referenced by the App Service, or uploaded to the App Service itself.
-- SNI-based SSL binding configured on the App Service for the custom domain.  (Note:  The binding is what requires the use of a certificate issued by a well-known CA in this scenario)
+- The PFX uploaded to Key Vault, and:
+   - Referenced by the App Gateway's listener via User-Assigned Managed Identity.
+   - Referenced by the App Service via System-Assigned Managed Identity.
+- SNI-based SSL binding configured on the App Service for the custom domain.  (Note:  The binding is what requires the use of a certificate issued by a well-known CA in this scenario).
 - AAD authentication enabled on the App Service.
-- AAD app registration configured to have the proper reply URLs.  e.g. https://myapp.contoso.com/.auth/login/aad/callback
+- AAD app registration configured to have the proper reply URLs.  e.g. https://myapp.organization.gov/.auth/login/aad/callback
 
 Example reply URLs:
 ![Reply URL screenshot](/images/RedirectExamples.png 'Reply URL redirect example')
+
+&nbsp;  
+
+# Appendix
+
+&nbsp;  
+
+## Application Gateway Detailed Diagram
+
+![Detailed diagram of an application gateway for a multi-tenant app service](/images/AppGatewayDetails.png 'Detailed diagram of an application gateway for a multi-tenant app service')
+

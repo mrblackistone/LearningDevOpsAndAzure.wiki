@@ -30,7 +30,7 @@ Summary
 | End-to-End SSL<br>w/ Custom Domain on Front End | Medium-Hard   | Secure            | No                       | No             |
 | End-to-End SSL<br>w/ Custom Domain at Both Ends | Medium        | Very Secure       | Yes                      | Yes            |
 
-Note:  The bottom-most solution is recommended overall for production workloads because having a different host name at the app gateway than the one that's provided to the back-end website can lead to cookies or redirect URLs that don't work properly. For example, session state can get lost, authentication can fail, or back-end URLs can inadvertently be exposed to end users. You can avoid these problems by preserving the host name of the initial request so that the website sees the same domain as the web browser.  See:  https://docs.microsoft.com/en-us/azure/application-gateway/configure-web-app
+Note:  The solution marked "recommended" is preferred for production workloads because having a different host name at the app gateway than the one that's provided to the back-end website can lead to cookies or redirect URLs that don't work properly. For example, session state can get lost, authentication can fail, or back-end URLs can inadvertently be exposed to end users. You can avoid these problems by preserving the host name of the initial request so that the website sees the same domain as the web browser.  See:  https://docs.microsoft.com/en-us/azure/application-gateway/configure-web-app
 
 See best practices relating to host name preservation:  https://docs.microsoft.com/en-us/azure/architecture/best-practices/host-name-preservation
 
@@ -176,6 +176,10 @@ This configuration is the minimum recommendation for a production workload.
 - Cannot use Azure AD authentication via the App Service.
 - Mismatch between hostnames can cause issues or require rewrite rules.
 
+As with the other patterns above, you won't be able to use App Service level AAD authentication, so if you want AAD authentication you'll need to use the built-in security features of the web framework you're using for your application.  Note that this has its own set of consequences:
+- The Host field that the website sees isn't the same as what the client sees.  For that you could use applicationHost.xdt and web.config to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST.
+- There would also be an issue with ARRAffinity cookie, with no resolution for that.  But it's cloud app best practice to maintain session state outside of memory and in a central repository such as cache or Azure SQL DB.
+
 &nbsp;  
 
 # End-to-End SSL with Custom Domain
@@ -211,7 +215,7 @@ App Service-level AAD authentication behind an Application Gateway requires the 
    - Use the custom health probe.
    - Set "override with new host name" to "no"
 - Create a password-protected **PFX**:
-   - Issued by a well-known public CA (e.g. DigiCert).
+   - Issued by a well-known public CA (e.g. DigiCert).  This is true regardless of whether you're using a multi-tenant app service or an isolated app service environment (ASE).
    - CN set to the custom domain for the web site.
    - Password protected.
    - Includes the private key.

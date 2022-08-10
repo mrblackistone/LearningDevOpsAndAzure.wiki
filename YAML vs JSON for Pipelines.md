@@ -22,7 +22,7 @@
 
 # Introduction
 
-The purpose of this document is to help those who have experience using JSON to be able to translate JSON structures into their YAML equivalents.  This is the first step toward supporting YAML-based definition files for Azure, such as Bicep templates and YAML multistage pipelines.
+The purpose of this document is to help those who have experience using JSON to be able to translate JSON structures into their YAML equivalents.  This is the first step toward supporting YAML-based definition files for Azure, such as YAML multistage pipelines.
 
 &nbsp;  
 

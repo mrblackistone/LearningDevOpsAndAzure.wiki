@@ -10,6 +10,8 @@
 - [End-to-End SSL with Custom Domain](#end-to-end-ssl-with-custom-domain)
 - [Appendix](#appendix)
   - [Application Gateway Detailed Diagram](#application-gateway-detailed-diagram)
+  - [Requirements Summaries](#requirements-summaries)
+  - [Q & A](#q--a)
 
 <!-- /TOC -->
 
@@ -59,6 +61,8 @@ See best practices relating to host name preservation:  https://docs.microsoft.c
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
 - Mismatch between hostnames can cause issues or require rewrite rules.
+- Session state should be maintained outside of memory and in a central repository such as cache or Azure SQL DB.
+- applicationHost.xdt and web.config should be used to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST, because the Host field that the website sees isn't the same as what the client sees.
 
 The simplest implementation is to simply stand up an Application Gateway, add your App Service as a back end pool, and browse to the URI for the Application Gateway's front end IP address.  However, traffic can circumvent the Application Gateway by simply browsing to the App Service's URI, and traffic is both subject to man-in-the-middle attacks and is unencrypted by default.
 
@@ -89,6 +93,8 @@ The main purpose for this configuration is when you are initially developing the
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
 - Mismatch between hostnames can cause issues or require rewrite rules.
+- Session state should be maintained outside of memory and in a central repository such as cache or Azure SQL DB.
+- applicationHost.xdt and web.config should be used to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST, because the Host field that the website sees isn't the same as what the client sees.
 
 This implementation is as simple as the last, but inbound traffic to the App Service is restricted to that which comes through the Application Gateway first.  The HTTP listener and HTTP back end can be used to test that both the Application Gateway and the App Service are still functional while you develop and add your HTTPS configurations to the solution.  This implementation is not recommended for production use.
 
@@ -118,6 +124,8 @@ This implementation is as simple as the last, but inbound traffic to the App Ser
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
 - Mismatch between hostnames can cause issues or require rewrite rules.
+- Session state should be maintained outside of memory and in a central repository such as cache or Azure SQL DB.
+- applicationHost.xdt and web.config should be used to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST, because the Host field that the website sees isn't the same as what the client sees.
 
 In this configuration you have added an HTTPS listener to the Application Gateway, so traffic traversing the internet is encrypted/secured using TLS.  Traffic to the App Service from the Application Gateway is still using HTTP, but traverses the Azure Backbone network and not the public internet.
 
@@ -155,6 +163,8 @@ This configuration is the minimum recommendation for a production workload.
    - A custom domain name
 - Cannot use Azure AD authentication via the App Service.
 - Mismatch between hostnames can cause issues or require rewrite rules.
+- Session state should be maintained outside of memory and in a central repository such as cache or Azure SQL DB.
+- applicationHost.xdt and web.config should be used to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST, because the Host field that the website sees isn't the same as what the client sees.
 
 &nbsp;  
 
@@ -241,3 +251,32 @@ Example reply URLs:
 
 ![Detailed diagram of an application gateway for a multi-tenant app service](/images/AppGatewayDetails.png 'Detailed diagram of an application gateway for a multi-tenant app service')
 
+&nbsp;  
+
+## Requirements Summaries
+
+To use App Service-level integrated AAD authentication with your Web App, you must use:
+- A custom domain name.
+- A certificate issued by a trusted CA.
+- An SNI-based SSL binding.
+- HTTPS only.
+The above are true for both multi-tenant app services and Isolated (ASE) app services.
+
+To use an App Gateway when the front end and back end URLs do not match, you must:
+- Ensure your application in written in such a way that session state is maintained outside of memory and in a central repository such as cache or Azure SQL DB, as you cannot use an ARRAffinity cookie.
+- Leverage applicationHost.xdt and web.config to override the Host header, injecting X-ORIGINAL-HOST in the place of HOST, because the Host field that the website sees isn't the same as what the client sees.
+
+If you cannot or are not allowed to use a well-known public CA to sign the certificate of your App Service with custom domain, you can do one of the following instead:
+- Skip authentication.
+- Code AAD authentication into your application.
+- Deploy an IaaS-based website solution instead of using an App Service.
+
+&nbsp;  
+
+## Q & A
+
+- Q: Why must I use a well-known public CA to sign the certificate for my App Service with custom domain name?
+- A:  The App Service's front end performs SSL offloading before forwarding the traffic to the appropriate back end, and it can only check certificate validity based on its list of well known authorized CAs.  This is true of both multi-tenant and isolated SKUs.
+
+- Q:  How does the end-to-end SSL work?
+- A:  Traffic from the client browser is sent to the front end (public or private) of the App Gateway, so its HOST header will contain the URI used by the App Gateway front end (or the custom domain associated to it in DNS via "A" or "CNAME" record).  The App Gateway decrypts the traffic, inspects it, and then separately encrypts and forwards the traffic to the App Service back end.  You can think about it as you (the user) are communicating with the App Gateway, and the App Gateway is in a separate SSL session communicating with the App Service.

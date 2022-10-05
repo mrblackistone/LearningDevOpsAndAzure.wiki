@@ -1,9 +1,37 @@
+<!-- TOC -->
+
+- [Table of Contents](#table-of-contents)
+- [Introduction to Azure Policy](#introduction-to-azure-policy)
+- [Azure Policy Overview](#azure-policy-overview)
+- [Azure Policy Definitions](#azure-policy-definitions)
+- [Policy Initiative Policy Set Definition](#policy-initiative-policy-set-definition)
+- [Policy Assignment](#policy-assignment)
+- [Structure of Policy Resources](#structure-of-policy-resources)
+  - [Policy Initiative or Set Structure](#policy-initiative-or-set-structure)
+  - [Policy Definition - Overall Structure](#policy-definition---overall-structure)
+    - [Policy Definition Allowed Values](#policy-definition-allowed-values)
+    - [Policy Effects](#policy-effects)
+    - [Policy Definition Rule Structure – Portal](#policy-definition-rule-structure--portal)
+    - [Sample Rule Structure](#sample-rule-structure)
+- [Parameter Inheritance](#parameter-inheritance)
+  - [Array Handling](#array-handling)
+  - [Log Analytics queries](#log-analytics-queries)
+- [Examples](#examples)
+  - [Block App Gateway Listeners from Using Frontend IP Configurations That Use Public IP Addresses](#block-app-gateway-listeners-from-using-frontend-ip-configurations-that-use-public-ip-addresses)
+
+<!-- /TOC -->
+
+# Table of Contents
+
+
+
 # Introduction to Azure Policy
 Azure Policy is a service in Azure that you use to create, assign and, manage policies. These policies enforce different rules and effects over your resources, so those resources stay compliant with your corporate standards and service level agreements. Azure Policy does this by running evaluations of your resources and scanning for those not compliant with the policies you have created. For example, you can have a policy to allow only a certain SKU size of virtual machines in your environment. Once this policy has been implemented, it will then be evaluated when creating and updating resources, as well as over your already existing resources. Later on in this documentation, we will go over more details on how to create and implement policies with Azure policy.
 
 There are a few key differences between policy and role-based access control (RBAC). RBAC focuses on user actions at different scopes. For example, you might be added to the contributor role for a resource group at the desired scope. The role allows you to make changes to that resource group. Policy focuses on resource properties during deployment and for already existing resources. For example, through policies, you can control the types of resources that can be provisioned. Or, you can restrict the locations in which the resources can be provisioned. 
 
 Unlike RBAC, policy is a default allow and explicit deny system.
+
 # Azure Policy Overview
 Azure Policy consists of three primary Azure resource types:
 - Policy Definition – Defines a specific policy and its rule.

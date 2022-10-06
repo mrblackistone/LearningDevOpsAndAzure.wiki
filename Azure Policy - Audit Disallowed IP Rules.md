@@ -110,8 +110,8 @@ If a rule is to be applied individually and not as part of a Policy Set (Initiat
 
 | Resource         | Parent Resource                       | Child Resource | Alias Suffix                      | Accepts IP? | Accepts CIDR? | Separate Start/End IPs?     |
 |------------------|---------------------------------------|:--------------:|:---------------------------------:|:-----------:|:-------------:|:---------------------------:|
-| Storage          | Microsoft.Storage/storageAccounts     | /networkAcls    | .ipRules[\*].value                | No          | Yes           | No                          |
-| Key Vault        | Microsoft.KeyVault/vaults             | /networkAcls    | .ipRules[\*].value                | No          | Yes           | No                          |
+| Storage          | Microsoft.Storage/storageAccounts     | /networkAcls    | .ipRules[\*].value                | Yes         | Yes           | No                          |
+| Key Vault        | Microsoft.KeyVault/vaults             | /networkAcls    | .ipRules[\*].value                | Yes         | Yes           | No                          |
 | SQL              | Microsoft.Sql/servers                 | /firewallRules  | /startIpAddress<br>/endIpAddress | No          | No            | Yes                         |
 | CosmosDB         | Microsoft.DocumentDb/databaseAccounts | N/A             | /ipRules[\*].ipAddressOrRange     | Yes         | Yes           | No                          |
 | MySQL Flexible   | Microsoft.DBForMySql/flexibleServers  | /firewallRules  | /startIpAddress<br>/endIpAddress | No          | No            | Yes                         |

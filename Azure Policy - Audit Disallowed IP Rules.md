@@ -14,12 +14,12 @@
   - [Storage](#storage)
   - [Key Vault](#key-vault)
   - [Azure SQL](#azure-sql)
-  - [Azure Cosmos DB Account untested](#azure-cosmos-db-account-untested)
-  - [Azure Database for MySQL Flexible Servers untested](#azure-database-for-mysql-flexible-servers-untested)
-  - [Azure Database for MySQL Single Server untested](#azure-database-for-mysql-single-server-untested)
-  - [Azure Database for Postgre SQL Flexible Servers untested](#azure-database-for-postgre-sql-flexible-servers-untested)
-  - [Azure Database for Postgre SQL Single Server untested](#azure-database-for-postgre-sql-single-server-untested)
-  - [App Service Web App untested](#app-service-web-app-untested)
+  - [Azure Cosmos DB Account](#azure-cosmos-db-account)
+  - [Azure Database for MySQL Flexible Servers](#azure-database-for-mysql-flexible-servers)
+  - [Azure Database for MySQL Single Server](#azure-database-for-mysql-single-server)
+  - [Azure Database for Postgre SQL Flexible Servers](#azure-database-for-postgre-sql-flexible-servers)
+  - [Azure Database for Postgre SQL Single Server](#azure-database-for-postgre-sql-single-server)
+  - [App Service Web App](#app-service-web-app)
 
 <!-- /TOC -->
 
@@ -130,7 +130,7 @@ Note:  The full alias is composed by combining the parent resource, child resour
 
 ## Storage
 
-This example policy definition for an Azure Key Vault works by:
+This example policy definition for Azure Storage works by:
 
 1. Ensuring the target's resource group is not in the exemption list.
 2. Ensuring the resource type is either 'Microsoft.Storage/storageAccounts' or 'Microsoft.Storage/storageAccounts/networkAcls'.  This is necessary to ensure the policy is applied whether a networkAcl child resource is deployed individually or nested within a storageAccount parent resource's template.
@@ -437,7 +437,7 @@ For example, if the rules should be 23.0.0.0 through 23.0.0.31 and 23.0.0.64 thr
 
 &nbsp;  
 
-## Azure Cosmos DB Account (untested)
+## Azure Cosmos DB Account
 
 This example policy definition for Cosmos DB works by:
 
@@ -517,7 +517,7 @@ If the count is greater than '0' and the other checks pass, the policy effect is
 
 &nbsp;  
 
-## Azure Database for MySQL Flexible Servers (untested)
+## Azure Database for MySQL Flexible Servers
 
 This example policy definition for an Azure Database for MySQL Flexible Servers works by:
 
@@ -662,7 +662,7 @@ Note:  If "Allow All Windows Azure IPs" option is allowed, you'll need to modify
 
 &nbsp;  
 
-## Azure Database for MySQL Single Server (untested)
+## Azure Database for MySQL Single Server
 
 This example policy definition for an Azure Database for MySQL Single Server works by:
 
@@ -807,7 +807,7 @@ Note:  If "Allow All Windows Azure IPs" option is allowed, you'll need to modify
 
 &nbsp;  
 
-## Azure Database for Postgre SQL Flexible Servers (untested)
+## Azure Database for Postgre SQL Flexible Servers
 
 This example policy definition for an Azure Database for Postgre SQL Flexible Servers works by:
 
@@ -952,7 +952,7 @@ Note:  If "Allow All Windows Azure IPs" option is allowed, you'll need to modify
 
 &nbsp;  
 
-## Azure Database for Postgre SQL Single Server (untested)
+## Azure Database for Postgre SQL Single Server
 
 This example policy definition for an Azure Database for Postgre SQL Flexible Servers works by:
 
@@ -1097,7 +1097,7 @@ Note:  If "Allow All Windows Azure IPs" option is allowed, you'll need to modify
 
 &nbsp;  
 
-## App Service (Web App) (untested)
+## App Service (Web App)
 
 This example policy definition for an Azure App Service works by:
 

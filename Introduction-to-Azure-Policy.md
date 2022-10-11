@@ -181,7 +181,7 @@ Effects are applied in the following order:
 - **disabled** - Policy and its assignment exist, but it has no effect.
 - **append** and **modify**
   - Append adds field(s) to a resource if the condition(s) of the policy rule are met.  If the Append effect would change a field which already exists in the deployment request, then this is instead treated as a Deny effect for a deployment and as an Audit effect for an existing resource.  Append evaluates first in case it makes changes which would impact whether another effect would be applied.
-  - Modify adds, updates, or removes tags from a resource.
+  - Modify adds, updates, or removes properties from a resource.
 - **deny** - Applies only upon deployment.  If an existing resource's configuration would have triggered the Deny effect, then it is instead treated as an Audit effect.  Deny is evaluated second to avoid duplicate audit entries, denial of a resource which would be made compliant by an Append effect, or deployment of a resource which should be denied.
 - **audit** - Logs an audit entry if the condition(s) of the policy rule are met.
 - **_____IfNotExists** - Once the request is provided to the Resource Provider and the Resource Provider returns a success status code, AuditIfNotExists and DeployIfNotExists are evaluated to determine if follow-up compliance logging or action is required.

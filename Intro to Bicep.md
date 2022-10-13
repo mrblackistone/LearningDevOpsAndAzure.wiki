@@ -1,0 +1,846 @@
+# Table of Contents
+
+<!-- TOC -->
+
+- [Table of Contents](#table-of-contents)
+- [Introduction](#introduction)
+  - [Value Types](#value-types)
+  - [Syntax](#syntax)
+  - [Symbolic Names](#symbolic-names)
+- [Parameters](#parameters)
+- [Variables](#variables)
+- [Resources](#resources)
+  - [Defining Resources](#defining-resources)
+  - [Referencing Existing Resources](#referencing-existing-resources)
+  - [Conditional and Iterative Resource Deployments](#conditional-and-iterative-resource-deployments)
+- [Functions](#functions)
+  - [Tenant Function](#tenant-function)
+  - [Subscription Function](#subscription-function)
+  - [ResourceGroup Function](#resourcegroup-function)
+  - [Union Function](#union-function)
+  - [ResourceID Function](#resourceid-function)
+  - [Concat Function](#concat-function)
+  - [Split Function](#split-function)
+  - [Items Function](#items-function)
+  - [JSON Function](#json-function)
+- [Operators](#operators)
+- [Scopes](#scopes)
+  - [Tenant Level](#tenant-level)
+  - [Management Group Level](#management-group-level)
+  - [Subscription Level](#subscription-level)
+- [Modules](#modules)
+- [Outputs and Troubleshooting](#outputs-and-troubleshooting)
+- [Appendix](#appendix)
+  - [Sample Template](#sample-template)
+
+<!-- /TOC -->
+
+&nbsp; 
+
+# Introduction
+
+Bicep is an indentation-based format for declaring Azure resource configurations.
+
+Benefits of Bicep include:
+- Concise format
+- Easier to read
+- Ability to provide a multi-line string using multiple lines in the template.
+
+This document will approach the introduction of Bicep concepts from the standpoint of someone who is already familiar with JSON-based ARM templates.  In fact, Bicep templates are still converted into JSON ARM templates behind the scenes during a deployment to Azure.
+
+Detailed information and examples can be found online at Microsoft's learning site:  https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/
+
+&nbsp;  
+
+## Value Types
+
+As with ARM/JSON, Bicep supports strings, booleans, integers, objects (dictionaries), and arrays.  Strings are enclosed with single quotes `' '`, wheres booleans and integers are not.
+
+```c
+var thisIsAnInteger = 5
+var thisIsAString =  'some string'
+var thisIsABoolean = true
+```
+
+Multi-line strings are also supported and use the same format as docstrings in Python, beginning with a triple single quote and a newline `'''` and ending with a triple single quote `'''`. However, multi-line strings cannot contain expression injection, escaping, or triple single quotes.  They are read by the interpreter literally and no translation of their contents is performed.
+
+```python
+var thisIsAMultilineString = '''
+line 1
+line 2
+${this injection won't work}
+This escaping won't work: \r\n'''
+var someOtherVar = 'value'
+```
+
+In Bicep, arrays and objects must be declared on multiple lines and, like YAML but unlike JSON, do not have comma-separated members.
+
+For example:
+
+```c
+var AnObject = {
+  key1: 'stringValue1'
+  key2: 5
+  key3: true
+  key4: resourceGroup().name
+}
+
+var AnArray = [
+  'stringValue1'
+  5
+  true
+  resourceGroup().name
+]
+```
+
+&nbsp;  
+
+## Syntax
+
+Unlike ARM templates, Bicep allows for the addition of comments using a double solidus (two forward slashes) for an inline comment, or a solidus and asterisk for a block comment.
+
+```c
+//This is a comment
+
+/*
+This is a 
+block comment.
+*/
+```
+
+Additionally, whereas JSON wraps both keys and string values in double quotes, Bicep wraps string values in single quotes and doesn't use any quotation marks for the key.
+
+JSON example:
+```json
+"key1": "string value"
+```
+
+Bicep example:
+```yaml
+key1: 'string value'
+```
+
+&nbsp;  
+
+## Symbolic Names
+
+In Bicep, every parameter, variable, module, and resource has a symbolic name, which must be unique within the template.  This is different from an ARM template where, for instance, a parameter can have the same name as a variable.  These symbolic names are **case-sensitive**.
+
+Symbolic names are used to reference each item within the template.  Some examples:
+- A variable's value that references the value of a parameter.
+- A resource's dependsOn statement referencing the symbolic name of another resource.
+- A property of a resource that uses a value from parameters or variables.
+
+&nbsp;  
+
+# Parameters
+
+In a Bicep template, parameters are declared using the `param` keyword using the format `param SymbolicNameOfTheParameter <dataType> = <defaultValue>` where "`<dataType>`" is the type of value (string, bool, int, object, or array) and where the default value assignment is optional.
+
+In Bicep you can also use **decorators**, which precede the param declaration and are identified by the `@` symbol, to identify a parameter as secure, give it a description, or provide input validation.
+
+| Decorator      | Valid value types |
+|----------------|-------------------|
+| @description() | All               |
+| @allowed()     | All               |
+| @metadata()    | All               |
+| @secure()      | String or Object  |
+| @minValue()    | Int               |
+| @maxValue()    | Int               |
+| @minLength()   | Array or String   |
+| @maxLength()   | Array or String   |
+
+Some examples:
+
+```c
+param DeployFirewall bool = false
+param NumberOfVMs int = 3
+
+@minLength(3)
+@maxLength(40)
+param VMBaseNameWithMinAndMaxLength string = 'myapp'
+
+@description('This is a description of the purpose of this parameter')
+@secure()
+param MySecureString string
+
+@metadata({
+  key1: 'value1'
+})
+@allowed([
+  'Standard_LRS'
+  'Premium_LRS'
+])
+param StringWithAllowedValues string = 'Standard_LRS'
+
+@minValue(0)
+@maxValue(50)
+param IntegerWithMinimumAndMaximumAllowedValues
+```
+
+&nbsp;  
+
+# Variables
+
+In a Bicep template, variables are declared using the `var` keyword and using the format `var variableName = <value>`.  Unlike parameters, the value type is not explicitly declared.
+
+Some example variable declarations:
+
+```c
+param AString string = 'another string'
+
+var booleanValue = true
+var integerValue = 5
+var stringValue = 'some value'
+var stringUsingParamValueInjection = 'some string plus ${AString}'  //yields 'some string plus another string'
+var stringUsingFunctions = uniqueString(resourceGroup().id)
+var stringUsingExpressionInjection = 'some string plus ${uniqueString(resourceGroup().id)}'
+```
+
+The syntax `${}` is used to embed functions or references to symbolic names within strings and replaces the need to use the concat() function for this purpose.  Functions are discussed later in this document.
+
+&nbsp;  
+
+# Resources
+
+In a Bicep template, resources are declared with the `resource` keyword and typically use the format:
+```c
+resource symbolicName 'resourceProvider/resourceType@APIVersion' = {}
+```
+
+&nbsp;  
+
+## Defining Resources
+
+Simple example using dependsOn:
+
+```c
+param Region string = resourceGroup().location
+
+resource nsgSymbolicNameInTemplate 'Microsoft.Network/networkSecurityGroups@2021-08-01' = {
+  name: 'nsgResourceNameInAzure'
+  location: Region
+  tags: {
+    Environment: 'Dev'
+    CostCenter: '12345'
+  }
+  properties: {}
+}
+
+resource virtualNetwork 'Microsoft.Network/virtualNetworks@2021-08-01' = {
+  name: 'vnetResourceNameInAzure'
+  location: Region
+  tags: {
+    Environment: 'Dev'
+    CostCenter: '12345'
+  }
+  dependsOn: [
+    nsgSymbolicNameInTemplate
+  ]
+  properties: {}
+}
+```
+
+&nbsp;  
+
+## Referencing Existing Resources
+
+You can also reference existing resources that aren't defined in the current template using the `existing` keyword, in either the current scope or a different scope.
+
+Same subscription and resource group:
+
+```c
+resource symbolicName 'Microsoft.Network/networkSecurityGroups@2022-05-01' existing = {
+  name: resourceNameInAzure
+}
+```
+
+Same subscription, different resource group:
+
+```c
+resource symbolicName 'Microsoft.Network/networkSecurityGroups@2022-05-01' existing = {
+  name: resourceNameInAzure
+  scope: resourceGroup(otherRgName)
+}
+```
+
+Different subscription and resource group:
+
+```c
+resource symbolicName 'Microsoft.Network/networkSecurityGroups@2022-05-01' existing = {
+  name: resourceNameInAzure
+  scope: resourceGroup(otherSubscriptionId, otherRgName)
+}
+```
+
+## Conditional and Iterative Resource Deployments
+
+Resources can also be deployed conditionally:
+
+- `if (condition) {}`
+
+And by iterating through a collection:
+
+- Iterate through an Array
+   - `[ for itemName in arrayName: {} ]` iterates through all members of an array.  "itemName" is used within the resource's block to reference the current member of the array.
+   - `[ for (itemName, indexValue) in collectionName: {} ]` iterates through all members of an array, but also makes the current index value of the array (indexValue) available for use within the resource's block.
+
+- Iterate a certain number of times
+   - `[ for indexValue in range(startIndex, numberOfElements): {} ]` uses the range() function to iterate beginning at a certain number for a certain number of times (e.g. 0 through 5 would be starting at 0 and iterating 6 times, or `range(0,6)`).  "indexValue" is used within the resource's block to reference the current integer.
+
+- Iterate through an object
+   - `[ for itemName in items(objectName): {} ]` uses the items() function to convert members of an object into an array, then iterates through them.
+
+And you can combine the two to iterate conditionally:
+
+- `[ for itemName in collectionName: if(condition) {} ]` iterates through members of a collection where a specified condition is true.
+
+<hr>
+
+Example `if (condition) {}` block:
+
+```c
+param DeployNSG bool = true
+
+resource nsgSymbolicNameInTemplate 'Microsoft.Network/networkSecurityGroups@2021-08-01' = if (DeployNSG) {
+  name: 'nsgResourceNameInAzure'
+  location: Region
+  properties: {}
+}
+```
+
+Note:  The condition must be a symbolic name, comparison operation, or function that returns a boolean value.  Here's another example using a function:
+
+```c
+param NSGName = ''
+
+resource nsgSymbolicNameInTemplate 'Microsoft.Network/networkSecurityGroups@2021-08-01' = if (length(NSGName) > 0) {
+  name: 'nsgResourceNameInAzure'
+  location: Region
+  properties: {}
+}
+```
+
+<hr>
+
+Example `[for itemName in arrayName: {}]` block:
+
+```c
+param NameList array = [
+  'subnet'
+  'nic'
+]
+
+resource nsgLoop 'Microsoft.Network/networkSecurityGroups@2021-08-01' = [for nsgPurpose in NameList: {
+  name: 'nsg-${nsgPurpose}'
+}]
+```
+
+This will deploy NSGs with the following names because it iterates through all members of the collection (NameList):
+
+- nsg-subnet
+- nsg-nic
+
+<hr>
+
+Example `[ for (itemName, indexValue) in collectionName: {} ]` block:
+
+```c
+param NameList array = [
+  'subnet'
+  'nic'
+  'nic'
+]
+
+resource nsgLoop 'Microsoft.Network/networkSecurityGroups@2021-08-01' = [for (nsgPurpose, purposeIndex) in NameList: {
+  name: 'nsg-${nsgPurpose}-${purposeIndex}'
+}]
+```
+
+This will deploy NSGs with the following names because it iterates through all members (nsgPurpose) of the collection (NameList) and also returns each one's index value (purposeIndex):
+
+- nsg-subnet-0
+- nsg-nic-1
+- nsg-nic-2
+
+<hr>
+
+Example `[ for indexValue in range(startIndex, numberOfElements): {} ]` block:
+
+```c
+param NameList array = [
+  'rtv'
+  'sxg'
+  'qar'
+  'hhl'
+  'vbm'
+  'plr'
+]
+param RecordToStartAt int = 2
+param HowManyToDeploy int = 3
+
+resource nsgLoop 'Microsoft.Network/networkSecurityGroups@2021-08-01' = [for indexValue in range(RecordToStartAt,HowManyToDeploy): {
+  name: 'nsg-${NameList[indexValue]}'
+}]
+```
+
+This will deploy NSGs with the following names, because it starts at index 2 (RecordToStartAt) and is instructed to reference three elements (HowManyToDeploy):
+
+- nsg-qar
+- nsg-hhl
+- nsg-vbm
+
+<hr>
+
+Example `[ for itemName in items(objectName): {} ]` block:
+
+```c
+param nsgValues object = {
+  nsg1: {
+    name: 'nsg-westus1'
+    location: 'westus'
+  }
+  nsg2: {
+    name: 'nsg-east1'
+    location: 'eastus'
+  }
+}
+
+resource nsg 'Microsoft.Network/networkSecurityGroups@2020-06-01' = [for nsg in items(nsgValues): {
+  name: nsg.value.name
+  location: nsg.value.location
+}]
+```
+
+<hr>
+
+Example `[ for itemName in arrayName: if (condition) {} ]` block:
+
+```c
+param NameList array = [
+  'subnet'
+  'nic'
+  'example'
+]
+param DeployNSGs bool
+
+resource nsgLoop 'Microsoft.Network/networkSecurityGroups@2021-08-01' = [for nsgPurpose in NameList: if (nsgPurpose != 'example' ) {
+  name: 'nsg-${nsgPurpose}'
+}]
+```
+
+This will deploy NSGs with the following names because it iterates through all members of the collection (NameList), but only when the value is not equal to 'example':
+
+- nsg-subnet
+- nsg-nic
+
+Note:  The condition must be a symbolic name, comparison operation, or function that returns a boolean value.
+
+
+&nbsp;  
+
+# Functions
+
+Bicep functions are discussed in depth at this link:  https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/bicep-functions
+
+In this section you will be introduced only to the most common or useful functions, or ones used elsewhere in this document.
+
+Some ARM functions such as comparison operators like greater() are replaced with standard programmatic Operators in Bicep.  Please see the "Operators" section for more details.
+
+&nbsp;  
+
+## Tenant Function
+
+`tenant()` is most often used to retrieve the current Tenant ID, and is also used to set scope.
+
+```c
+var tenantId = tenant().tenantId
+```
+
+&nbsp;  
+
+## Subscription Function
+
+`subscripion()` is most often used to retrieve the current Subscription ID, and is also used to set scope.
+
+```c
+var subscriptionId = subscription().subscriptionId
+```
+
+&nbsp;  
+
+## ResourceGroup Function
+
+`resourceGroup()` is most often used to get the name or location (region) of a resource group, and is also used to set scope. 
+
+```c
+param Region string = resourceGroup().location
+```
+
+&nbsp;  
+
+## Union Function
+
+`union()` combines the elements of two or more objects or arrays into a single object or array, respectively.  This is particularly useful if you want to have a template that includes a mandatory set of tags all resources should have, but also want to allow the template to ingest additional custom tags through a parameter.  For example:
+
+```c
+param CustomTags object
+
+var MandatoryTags = {
+  CostCenter: '12345'
+}
+var Tags = union(CustomTags, MandatoryTags)
+
+resource MyNSG 'Microsoft.Network/networkSecurityGroups@2022-05-01' = {
+  name: 'MyNSG'
+  tags: Tags
+}
+```
+
+&nbsp;  
+
+## ResourceID Function
+
+`resourceId()` allows you to dynamically create a resource ID using some key bits of information, per the examples below.  (For these examples the resource name and its symbolic name within the template are both "MyNSG".)
+
+Same Subscription and Resource Group:
+
+`resourceId('Microsoft.Network/networkSecurityGroups', 'MyNSG')`
+
+Same Subscription, Different Resource Group:
+
+`resourceId('ResourceGroupName', 'Microsoft.Network/networkSecurityGroups', 'MyNSG')`
+
+Different Subscription and Resource Group:
+
+`resourceId('11111111-1111-1111-1111-111111111111', 'ResourceGroupName', 'Microsoft.Network/networkSecurityGroups', 'MyNSG')`
+
+In Bicep, you can reference another resource in the same template with symbolic name and "id" property instead of using the resourceId() function:
+
+`MyNSG.id`
+
+&nbsp;  
+
+## Concat Function
+
+`concat()` in Bicep is different than in ARM templates.  In Bicep it's only used to combine arrays.  It is no longer used to create strings because that can now be done through the use of expression injection: `${}`
+
+&nbsp;  
+
+## Split Function
+
+`split()` is used to split a string containing delimiters into an array of values.  For example, a resource ID can be split into its constituent parts such as subscription ID, provider, resource name, resource group, resource type, etc.
+
+```c
+param InputResourceId string
+
+var InputSubscriptionId = split(InputResourceId, '/')[2]
+```
+
+So the resource ID "/subscription/11111111-1111-1111-1111-111111111111/resourceGroups/rgname/providers/Microsoft.Network/virtualNetworks/vnetname/subnets/subnetname" would be split into an array as follows:
+
+```c
+[
+  '',
+  'subscriptions'
+  '11111111-1111-1111-1111-111111111111'
+  'resourceGroups'
+  'rgName'
+  'providers'
+  'Microsoft.Network'
+  'virtualNetworks'
+  'vnetname'
+  'subnets'
+  'subnetname
+]
+```
+
+&nbsp;  
+
+## Items Function
+
+`items()` converts an object into an array.  Each object will have a key property and a value property that allows you to reference the key and value of each element of the original object respectively.
+
+So this object...
+
+```c
+{
+  key1: {
+    name: 'some name'
+    types: 8
+  }
+  key2: {
+    name: 'some other name'
+    types: 5
+  }
+}
+```
+
+...is converted into this array of objects...
+
+```c
+[
+  {
+    key: 'key1'
+    value: {
+      name: 'some name'
+      types: 8
+    }
+  }
+  {
+    key: 'key2'
+    value: {
+      name: 'some other name'
+      types: 5
+    }
+  }
+]
+```
+
+&nbsp;  
+
+## JSON Function
+
+`json()` takes a string and converts it to JSON.  One instance where this is necessary is when you need to reference a user-assigned managed identity within a virtual machine's resource block.  This particular reference is atypical because the resource ID of the managed identity is the "key" of the key:value pair, and its value is an empty object.
+
+In the example below the json() function is used because the managed identity reference needs to look something like the following:
+
+```c
+userAssignedIdentities: {
+  '/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myapp-1-dev': {}
+}
+```
+
+But since you cannot use functions within an object's key to generate the resource ID, you have to do so as part of the generation of a string, and then use the json() function to convert that string into the JSON that will be used in either an ARM or Bicep template.  The example below uses Bicep.
+
+```c
+param VMCount int = 1
+param Stage string = 'dev'
+param Region string = 'usgovvirginia'
+resource AVDSessionHosts 'Microsoft.Compute/virtualMachines@2022-03-01' = [for index in range(1, VMCount): {
+  name: 'myapp-${index}-${Stage}'
+  location: Region
+  dependsOn: [
+    AVDHostPool
+    ManagedIdentities
+    NetworkInterfaces
+  ]
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: json('{"${resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', 'myapp-${index}-${Stage}')}": {}}')
+  }
+  properties: {}
+}
+
+```
+
+&nbsp;  
+
+# Operators
+
+Bicep operators are covered in depth at this link:  https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/operators
+
+Comparison operators are the same as most scripting/programming languages, for instance:  `>`, `<`, `>=`, `<=`, `==`, and `!=`.  Bicep also has `=~` for "case-insensitive equals" and `!~` for "case-insensitive not-equals".
+
+In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access a nested resource from outside the parent resource.
+
+Common logical operators are AND `&&`, OR `||`, and NOT `!`.
+
+Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
+
+&nbsp;  
+
+# Scopes
+
+In Azure, scopes include the root Tenant, Management Group, Subscription, or Resource Group.  By default the scope is set to 'resourceGroup'.
+
+To set a target scope so something else in a Bicep template use the targetScope command.  For example:
+
+```c
+targetScope = 'tenant'
+```
+
+&nbsp;  
+
+## Tenant Level
+
+At the tenant level, the following resource types are supported:  roleAssignments, deployments, managementGroups, aliases, billingProfiles, billingRoleAssignments, instructions, invoiceSections, policies, and tenantConfigurations.  If you aren't deploying any of these resource types, you probably do not need to deploy at this scope.
+
+&nbsp;  
+
+## Management Group Level
+
+At the management group level, the following resource types are supported:  artifacts, blueprints, blueprintAssignments, versions, policyAssignments, policyDefinitions, policySetDefinitions, remediations, privateLinkAssociations, roleAssignments, roleAssignmentScheduleRequests, roleDefinitions, roleEligibilityScheduleRequests, roleManagementPolicyAssignments, deployments, diagnosticSettings, and tags.  If you aren't deploying any of these resource types, you probably do not need to deploy at this scope.
+
+Example:  Create a management group and make it a member of another management group.
+```c
+targetScope = 'managementGroup'
+
+param mgName string = 'mg-${uniqueString(newGuid())}'
+
+resource newMG 'Microsoft.Management/managementGroups@2020-05-01' = {
+  scope: tenant()
+  name: mgName
+  properties: {
+    details: {
+      parent: {
+        id: managementGroup().id
+      }
+    }
+  }
+}
+
+output newManagementGroup string = mgName
+```
+
+&nbsp;  
+
+## Subscription Level
+
+At the subscription level, the following resource types are supported:  artifacts, blueprints, blueprintAssignments, versions (Blueprints), policyAssignments, policyDefinitions, policySetDefinitions, remediations, accessReviewScheduleDefinitions, accessReviewScheduleSettings, roleAssignments, roleAssignmentScheduleRequests, roleDefinitions, roleEligibilityScheduleRequests, roleManagementPolicyAssignments, deployments, resourceGroups, budgets, configurations - Advisor, lineOfCredit, locks, profile - Change Analysis, supportPlanTypes, tags, diagnosticSettings, logprofiles, advancedThreatProtectionSettings, alertsSuppressionRules, assessmentMetadata, assessments, autoProvisioningSettings, connectors, deviceSecurityGroups, ingestionSettings, pricings, securityContacts, settings, workspaceSettings, scopeAssignments, eventSubscriptions, and peerAsns.  If you aren't deploying any of these resource types, you probably do not need to deploy at this scope.
+
+&nbsp;  
+
+# Modules
+
+Bicep enables you to organize deployments into modules. A module is a Bicep template (or an ARM template) that is deployed from another file. With modules, you improve the readability of your Bicep files by encapsulating complex details of your deployment. You can also easily reuse modules for different deployments.
+
+For example:
+
+```c
+module storageModule './storageAccount.Bicep' = {
+  name: 'storageDeploy'
+  params: {
+    storagePrefix: 'stringValue'
+  }
+}
+```
+
+The name property is required. It becomes the name of the nested deployment resource in the generated template.  You can prevent conflicts where concurrent deployments to the same resource group using the same module have the same name by ensuring the name of the reference is unique:
+
+```c
+module stgModule 'storageAccount.Bicep' = {
+  name: '${deployment().name}-storageDeploy'
+  scope: resourceGroup('storage')
+}
+```
+
+Note the use of the `scope` property, which allows a called module to target a different scope than the calling template.  For example, a different resource group in the subscription or in a different subscription.  The `resourceGroup()`, `subscription()`, `managementGroup()`, and `tenant()` functions can be used for this purpose.
+
+Reference:  https://docs.microsoft.com/en-us/azure/azure-resource-manager/Bicep/modules
+
+&nbsp;  
+
+# Outputs and Troubleshooting
+
+Get information about a management group:
+```c
+targetScope = 'managementGroup'
+
+var mgInfo = managementGroup()
+
+output mgResult object = mgInfo
+```
+
+Get information about a resource group:
+```c
+output resourceGroupOutput object = resourceGroup()
+```
+
+Get information about a subscription:
+```c
+output subscriptionOutput object = subscription()
+```
+
+Get information about the tenant:
+```c
+var tenantInfo = tenant()
+
+output tenantResult object = tenantInfo
+```
+
+&nbsp;  
+
+# Appendix
+
+&nbsp;  
+
+## Sample Template
+
+```c
+/*
+Making the deployment region a parameter and defaulting its value to 
+the resource group's region is a recommended practice in all Bicep
+and ARM templates.  This makes it easy to deploy to a different region
+without modifying the templates themselves.
+*/
+param Region string = resourceGroup().location
+param AppBaseName string
+@allowed([
+  'dev'
+  'test'
+  'qa'
+  'prod'
+])
+param DeploymentStage string
+param VNets array = [
+  {
+    subnets: [
+      {
+        name: 'default'
+        properties: {
+          addressPrefix: '10.0.0.0/24'
+        }
+      }
+    ]
+    tags: {
+      CostCenter: '33387'
+    }
+  }
+  {
+    subnets: [
+      {
+        name: 'default'
+        properties: {
+          addressPrefix: '10.1.0.0/24'
+        }
+      }
+      {
+        name: 'default'
+        properties: {
+          addressPrefix: '10.1.1.0/24'
+        }
+      }
+    ]
+    tags: {
+      CostCenter: '91900'
+    }
+  }
+]
+
+var MandatoryTags = {
+  Environment: DeploymentStage
+}
+var DefaultCostCenterTag = {
+  CostCenter: '12345'
+}
+
+resource nsg 'Microsoft.Network/networkSecurityGroups@2021-08-01' = {
+  name: '${AppBaseName}-${DeploymentStage}'
+  location: Region
+  tags: union(MandatoryTags,DefaultCostCenterTag)
+  properties: {}
+}
+
+resource vnet 'Microsoft.Network/virtualNetworks@2021-08-01' = [for (VNetInfo, Iteration) in VNets: {
+  name: '${AppBaseName}-${DeploymentStage}-${Iteration}'
+  location: Region
+  tags: union(VNetInfo.tags,MandatoryTags)
+  dependsOn: [
+    nsg
+  ]
+  properties: {
+    subnets: VNetInfo.subnets
+  }
+}]
+```

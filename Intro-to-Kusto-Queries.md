@@ -541,7 +541,7 @@ Example:  `TableName | project CounterName, CounterValue, Year=datetime_part("ye
 ## String Operators
 ### **extract** - Extract part of a string based on a regex match
 Example:
-``` sql
+``` c
 AADAuditLogs_CL
 | where TimeGenerated >= ago(365d)
 | extend FinalName=extract('displayName=([-a-zA-Z0-9]+);', 1, initiatedBy_app_s)
@@ -562,7 +562,7 @@ AADAuditLogs_CL
 ### **parse** - Parses a string into separate strings in new columns
 
 Example:
-``` sql
+``` c
 //Creates two new columns, "myEventCode" and "myEventMessage" and sets their values to the text found after "Event code: " and after " Event message: " respectively, as obtained from the PropertyName column.
 TableName
 | parse PropertyName with "Event code: " myEventCode " Event message: " myEventMessage
@@ -584,7 +584,7 @@ The `todynamic()` and `parse_json()` functions convert a JSON-formatted string i
 
 ### **split**
 
-``` sql
+``` c
 // Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
 TableName | extend SplitOutput = split(Path, "\\")
 // In the above example a double reverse solidus (double backslash) is used because it is
@@ -844,7 +844,7 @@ MyTable
 
 ## `any`
 
-``` sql
+``` c
 //Retrieves a random row.
 TableName | summarize any(*)
 ```
@@ -854,19 +854,37 @@ TableName | summarize any(*)
 
 Examples:
 
-``` sql
+``` c
 //Return row with the largest value in the CounterValue column:
 TableName | summarize arg_max(CounterValue, *)
 ```
 
-``` sql
+``` c
 //Return all rows with the largest value in the CounterValue column for each value in the CounterName column:
 TableName | summarize arg_max(CounterValue, *) by CounterName | sort by CounterName asc
 ```
 
+``` c
+// Find out most recent heartbeat by computer, then discard the ones that are not "down" based on datetime.
+Heartbeat
+// First, limit data returned to the last 24 hours only, to improve query performance and to avoid picking up records of VMs that were up, but deleted days, weeks, or months ago:
+| where TimeGenerated >= ago(24h)
+// Then limit data returned by column, by discarding unneeded ones, to greatly improve query performance:
+| project TimeGenerated, Computer, _ResourceId
+// Then rename columns as desired:
+| project-rename Node = Computer, Time = TimeGenerated
+//Then grab the most recent heartbeat for each computer:
+| summarize arg_max(Time, *) by Node
+//Then filter out the ones where their most recent heartbeat is good
+| where Time <= ago(5m)
+// Then add static columns if desired:
+| extend Alert_Group = "VM", Alert_Key = "xxxxxxxxxxxxxx", Summary = "VM has no heartbeat in last 6 minutes"
+// The result is one record for each VM that has a heartbeat within the past 24 hours, but not within the past 5 minutes.
+```
+
 ## `countif()`
 
-``` sql
+``` c
 //Returns a count of how many rows have a CounterName that has the word "Disk" in it, and lists a "0" count for all other CounterName values.
 Perf | summarize MyCount = countif(CounterName has "Disk") by CounterName | sort by CounterName asc
 ```
@@ -877,7 +895,7 @@ Alternative to using `countif` that leaves out "0" counts:
 
 ## `dcount()`
 
-``` sql
+``` c
 //Estimates the number of values and is much faster than a true count.
 //The second argument determines the accuracy of the estimate:
 //  0 - Least accurate, 1.6% error
@@ -892,7 +910,7 @@ Event | summarize dcount(EventID, 0) by Computer
 
 ## `dcountif()`
 
-``` sql
+``` c
 // Same as dcount, but only counts values if they meet the comparison provided in the second argument.
 // The third argument determines the accuracy of the estimate:
 //   0 - Least accurate, 1.6% error
@@ -901,7 +919,7 @@ Event | summarize dcount(EventID, 0) by Computer
 Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer
 ```
 
-``` sql
+``` c
 // Same as dcount, but only counts values if they meet the comparison provided in the second argument.
 // The third argument determines the accuracy of the estimate:
 //   0 - Least accurate, 1.6% error
@@ -910,7 +928,7 @@ Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by 
 Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by Computer
 ```
 
-``` sql
+``` c
 // Returns only the columns specified, with one row for each distinct combination of values in those columns.
 Perf | distinct Computer,CounterName
 ```
@@ -918,7 +936,7 @@ Perf | distinct Computer,CounterName
 
 ## `makeset()` and `makelist()`
 
-``` sql
+``` c
 //Creates a JSON-formatted array of values.
 //makeset() removes duplicates, but makelist() leaves duplicate values in the output.
 AzureActivity | summarize Callers=makeset(Caller) by OperationName
@@ -933,7 +951,7 @@ AzureActivity | summarize Callers=makeset(Caller) by OperationName
 
 ## `mvexpand`
 
-``` sql
+``` c
 //Takes a set or list, like the ones generated by makeset and makelist, and expands the JSON-formatted array contents back out into individual rows.
 AzureActivity | summarize Callers = makeset(Caller) by OperationName | mvexpand Callers
 ```
@@ -948,7 +966,7 @@ AzureActivity | summarize Callers = makeset(Caller) by OperationName | mvexpand 
 
 ## `max` and `min`
 
-``` sql
+``` c
 //Returns the maximum or minimum value from a column.  For datetime values, returns the latest or earliest value.  For strings returns the last or first alphabetically.
 AzureActivity | summarize max(EventSubmissionTimestamp)
 ```
@@ -957,7 +975,7 @@ AzureActivity | summarize max(EventSubmissionTimestamp)
 
 Example:
 
-``` sql
+``` c
 //Returns the values for the xth percentiles provided.  In this example, returns the CounterValue column 5th, 50th, and 95th percentile values by Computer name.  So if the resulting "percentile_CounterValue_95" column lists 97.3 for the value of Computer1, then that means Computer1 is below that value 95% of the time, and above it 5% of the time.
 Perf
 | where TimeGenerated >= ago(1d)
@@ -984,7 +1002,7 @@ Perf
 
 **Command**
 
-``` sql
+``` c
 //*For each combination of Day and Network, pivot the values from the Event column up
 //into their own columns, then count the distinct users associated with each
 //combination of Day, Network, and each of the new columns.*/
@@ -1011,7 +1029,7 @@ Event
 
 ### Example 3
 
-``` sql
+``` c
 AzureActivity
 | where TimeGenerated >= ago(1d)
 | project Day = bin(TimeGenerated, 1d), Caller, Category, Level
@@ -1020,7 +1038,7 @@ AzureActivity
 
 ## `prev` and `next`
 
-``` sql
+``` c
 //*Returns a value from a column in the previous or next row.
 //Row set must be serialized first.
 //Sort order is important.
@@ -1034,7 +1052,7 @@ SomeData | serialize | extend PreviousValue = strcat("Previous Value from Exampl
 
 ## `sum`
 
-``` sql
+``` c
 //Provides the sum (total) of all values in a column.  Value type must be long, integer, double, datetime, timespan, or decimal.
 Perf | where CounterName == "Bytes Received/sec" | summarize sum(CounterValue)
 ```
@@ -1042,7 +1060,7 @@ Perf | where CounterName == "Bytes Received/sec" | summarize sum(CounterValue)
 
 ## `sumif`
 
-``` sql
+``` c
 //Does the same thing as sum, but only for rows where the second argument evaluates to true.
 Perf | summarize sumif(CounterValue, CounterName == "Bytes Received/sec")
 ```
@@ -1086,7 +1104,7 @@ AzureActivity
 ```
 
 Some other examples:
-``` sql
+``` c
 // Here you access key:value pairs stored in string-formatted JSON
 AzureActivity
 | take 5
@@ -1094,7 +1112,7 @@ AzureActivity
 | project ExtProps['action'], ExtProps['scope']
 ```
 
-``` sql
+``` c
 // Here you use todynamic() to convert an object to the dynamic type so you can parse it.
 // Then you use tostring() to convert the value of the referenced key to a string.
 // Then you use project to output only a single column "Action" containing the action for each record.
@@ -1103,7 +1121,7 @@ AzureActivity
 | project Action = tostring(todynamic(Authorization).action)
 ```
 
-``` sql
+``` c
 // Here we reference an array instead of an object, and so must pass an array index value
 // to indicate exactly which object in the array we want to reference.
 SecurityAlert
@@ -1112,7 +1130,7 @@ SecurityAlert
 | project Hostname = tostring(todynamic(Entities)[0].HostName), AzureID = tostring(todynamic(Entities)[0].AzureID)
 ```
 
-``` sql
+``` c
 // Here you do the same thing as the previous example, where you output values held within an object, 
 // but because the key name in the object contains special characters (spaces) you have to surround
 // the key name with ['']
@@ -1128,7 +1146,7 @@ In this section we will walk through demonstrating how some of these commands wo
 
 Note:  Throughout this section the terms "line" and "record" are inter-changeable.
 
-``` sql
+``` c
 let Table1 = datatable(ID:int,Date:datetime,Text:string,Boolean:bool,object:dynamic)[
     1,"2021-01-01","Left table ID 1",true,"{'key':'value1'}",
     2,"2021-01-01","Left table ID 2",false,"{'key':'value2'}",

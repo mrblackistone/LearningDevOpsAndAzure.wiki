@@ -1,28 +1,106 @@
 # Table of Contents
+<!-- TOC -->
 
-[1. Introduction](#introduction)
+- [Table of Contents](#table-of-contents)
+- [Introduction](#introduction)
+    - [Additional Information](#additional-information)
+    - [KQL Best Practices](#kql-best-practices)
+        - [Do](#do)
+        - [Don't](#dont)
+    - [Table Name Quick Reference](#table-name-quick-reference)
+    - [Command Summary](#command-summary)
+- [Tabular Expression Statements](#tabular-expression-statements)
+    - [TableName – Retrieves the contents of a specific table from within the current workspace](#tablename--retrieves-the-contents-of-a-specific-table-from-within-the-current-workspace)
+    - [search - Finds values across one or more tables.](#search---finds-values-across-one-or-more-tables)
+    - [workspace'WorkspaceName'.TableName - Retrieves the contents of a table from another workspace](#workspaceworkspacenametablename---retrieves-the-contents-of-a-table-from-another-workspace)
+- [Common Table Formatting Operators](#common-table-formatting-operators)
+    - [where - Filters rows records based on the values found in each row's columns](#where---filters-rows-records-based-on-the-values-found-in-each-rows-columns)
+        - [Example 1](#example-1)
+        - [Example 2](#example-2)
+    - [project and project-away - Filters columns by column name](#project-and-project-away---filters-columns-by-column-name)
+        - [Example 1](#example-1)
+        - [Example 2](#example-2)
+    - [distinct - Generates a list of de-duplicated de-duped values](#distinct---generates-a-list-of-de-duplicated-de-duped-values)
+        - [Example](#example)
+    - [top - Returns the top rows based on the values found within a column](#top---returns-the-top-rows-based-on-the-values-found-within-a-column)
+        - [Example](#example)
+    - [extend - Extends the output to include a new column property and assigns it a friendly name](#extend---extends-the-output-to-include-a-new-column-property-and-assigns-it-a-friendly-name)
+        - [Example](#example)
+    - [take - Limits the number of records returned, chosen <u>at random</u>](#take---limits-the-number-of-records-returned-chosen-uat-randomu)
+        - [Example](#example)
+    - [sort - Sorts the output](#sort---sorts-the-output)
+        - [Example](#example)
+    - [summarize - Summarizes the returned records](#summarize---summarizes-the-returned-records)
+        - [Example 1](#example-1)
+        - [Example 2](#example-2)
+    - [render - Formats the output as a chart](#render---formats-the-output-as-a-chart)
+        - [Example 1](#example-1)
+    - [count - Returns a raw count of found records.](#count---returns-a-raw-count-of-found-records)
+        - [Example](#example)
+- [Scalar Operators](#scalar-operators)
+    - [DateTime and TimeSpan Operators](#datetime-and-timespan-operators)
+        - [now - Returns the current datetime](#now---returns-the-current-datetime)
+        - [ago - Returns a datetime in the past or future relative to now](#ago---returns-a-datetime-in-the-past-or-future-relative-to-now)
+        - [between - Specifies a range of datetimes](#between---specifies-a-range-of-datetimes)
+        - [startof...](#startof)
+        - [endof...](#endof)
+        - [datetime, timespan, and numeric values](#datetime-timespan-and-numeric-values)
+        - [format_datetime and format_timespan](#format_datetime-and-format_timespan)
+            - [Example](#example)
+        - [datetime_part](#datetime_part)
+    - [String Operators](#string-operators)
+        - [extract - Extract part of a string based on a regex match](#extract---extract-part-of-a-string-based-on-a-regex-match)
+        - [parse - Parses a string into separate strings in new columns](#parse---parses-a-string-into-separate-strings-in-new-columns)
+        - [todynamic / parse_json / toobject / tostring](#todynamic--parse_json--toobject--tostring)
+        - [split](#split)
+        - [Miscellaneous String Operators](#miscellaneous-string-operators)
+        - [strcat](#strcat)
+    - [Other](#other)
+        - [sort - Sort by a column's values](#sort---sort-by-a-columns-values)
+        - [iif](#iif)
+        - [case](#case)
+        - [isempty and isnull](#isempty-and-isnull)
+        - [print](#print)
+- [Advanced Expressions - Tabular and Setup](#advanced-expressions---tabular-and-setup)
+    - [let](#let)
+    - [datatable](#datatable)
+    - [join](#join)
+        - [Join Types](#join-types)
+    - [union](#union)
+    - [materialize](#materialize)
+- [Advanced Expressions - Log Searches](#advanced-expressions---log-searches)
+    - [any](#any)
+    - [arg_max and arg_min](#arg_max-and-arg_min)
+    - [countif](#countif)
+    - [dcount](#dcount)
+    - [dcountif](#dcountif)
+    - [makeset and makelist](#makeset-and-makelist)
+    - [mvexpand](#mvexpand)
+    - [max and min](#max-and-min)
+    - [percentiles](#percentiles)
+    - [pivot](#pivot)
+        - [Example 1](#example-1)
+        - [Example 2](#example-2)
+        - [Example 3](#example-3)
+    - [prev and next](#prev-and-next)
+    - [sum](#sum)
+    - [sumif](#sumif)
+    - [top-nested](#top-nested)
+    - [parse_json and tostring](#parse_json-and-tostring)
+- [Join versus Union](#join-versus-union)
+    - [Join](#join)
+    - [Union](#union)
+    - [](#)
+- [Appendix:  Data Types](#appendix--data-types)
+- [Appendix:  Example Queries](#appendix--example-queries)
+    - [Example Log Analytics Queries](#example-log-analytics-queries)
+    - [Example Application Insights Queries](#example-application-insights-queries)
+- [Appendix:  Cheat Sheet](#appendix--cheat-sheet)
 
-[2. Tabular Expression Statements](#tabular-expression-statements)
-
-[3. Common Table Formatting Operators](#common-table-formatting-operators)
-
-[4. Scalar Operators](#scalar-operators)
-
-[5. Advanced Expressions - Tabular and Setup](#advanced-expressions-tabular-and-setup)
-
-[6. Advanced Expressions - Log Searches](#advanced-expressions-log-searches)
-
-[7. Join versus Union](#join-versus-union)
-
-[8. Appendix - Data Types](#appendix-data-types)
-
-[9. Appendix - Example Queries](#appendix-example-queries)
-
-[10. Appendix - Cheat Sheet](#appendix-cheat-sheet)
-
-[9. Appendix - Cheat Sheet](#appendix-cheat-sheet)
+<!-- /TOC -->
 
 # Introduction
+
 Most simple Kusto Query Language (KQL) queries in Log Analytics start either with a table name (e.g. `AzureActivity`), or with a command to search for specific items (e.g. `search in (AzureActivity) "failed"`); either way, this is a tabular expression statement (which is a statement that produces data arranged in a table composed of columns (attributes) and rows (records)).
 
 This may then be followed by operators that restructure the data in the table, and are bound together with the pipe (|) delimiter.  These operators allow you to filter, combine, sort, summarize, calculate, or otherwise manipulate the data returned by the query.  (e.g. `AzureActivity | where TimeGenerated >= (1d)`)
@@ -76,6 +154,8 @@ The most appropriate order to construct a Kusto query is as follows:
   - **top** to obtain records by top values in a sorted list.
 
 ### Do
+
+
 - Use datetime filters first.  Log Analytics is optimized to filter by datetime values.
 - Use other filters that remove the majority of the data second.
 - Use filters as early as possible, especially before using the "extend" operator.
@@ -89,6 +169,7 @@ The most appropriate order to construct a Kusto query is as follows:
 - When extracting fields from dynamic objects across millions of rows, use materialize to reduce the impact of column extraction.
 
 ### Don't
+
 - Do not run queries for the first time without limiting the results using a limit or count at the end.
 - If you are applying conversions (todynamic(), tostring(), etc.) to billions of records, reshape your query to reduce the data fed into the conversion.
 - Don't use `tolower(ColumnName) == "lowercasestring"` to do case insensitive comparisons.  Instead use `ColumnName =~ "lowercasestring"`
@@ -174,10 +255,12 @@ Note:  Lists of time formatting characters, valid datetime_part arguments, and c
 |Advanced - Searches|tostring()|`//Converts another data type to a string.`<br>`AzureActivity \| project Action = tostring(todynamic(Authorization).action)`|
 
 # Tabular Expression Statements
+
 Queries typically begin with data from one or more existing tables.  There are three primary ways to reference data from these tables:  via the table name, by referencing a table in another workspace, and/or searching across multiple tables.
 <hr>
 
 ## `TableName` – Retrieves the contents of a specific table from within the current workspace
+
 Retrieve the contents of the "Event" table:
 `Event`
 <hr>
@@ -208,18 +291,23 @@ Event
 <hr>
 
 ## `workspace('WorkspaceName').TableName` - Retrieves the contents of a table from another workspace
+
 - This may be used when the data needed by a single query exists in more than one workspace.
 - An example of when and how to use this is provided later in this document.
 <hr>
 
 # Common Table Formatting Operators
+
 The following commands are very commonly used and will make up the majority of the commands you need to know in order to effectively perform Log Analytics and Application Insights queries using Kusto.
 
 ## `where` - Filters rows (records) based on the values found in each row's columns
+
 - Filters should be defined as early in a query as possible.
 - A DateTime filter should be the first of these, as Azure is optimized to filter by DateTime.
 - Where possible, you should filter on table columns and not on calculated columns, to improve performance.
+
 ### Example 1
+
 Returns records from the SecurityEvent table within the past week, but only ones where the value of the property "Level" is 8 and where the value of property "EventID" is 4672:
 ```
 SecurityEvent
@@ -227,6 +315,7 @@ SecurityEvent
 | where Level == 8 and EventID == 4672
 ```
 ### Example 2
+
 Accomplishes the same thing as the previous example, but by using separate "where" commands rather than the "and" operator:
 ```
 SecurityEvent
@@ -237,11 +326,13 @@ SecurityEvent
 <hr>
 
 ## `project` and `project-away` - Filters columns by column name
+
 - One of these two operators should be used as early in the query, after your filters, as possible in order to restrict the number of columns (and therefore data) you're having to subsequently process.
 - The project operator defines which columns you want to keep, whereas the project-away operator defines which columns you want to remove.  You should use whichever one requires the shortest list.
 - In more complex queries, you may to use one or both of these operators more than once, in instances where a column is needed early in the query, but not required later in the query.
 
 ### Example 1
+
 **Input Table**
 
 |TimeGenerated|CounterName|CounterValue|Computer|Category|SubCategory|Id|Message|
@@ -264,6 +355,7 @@ tableName
 |2019-01-01 12:01:00.000|CPU|28|VM01|9327423943874|null|
 
 ### Example 2
+
 **Input Table**
 
 |TimeGenerated|CounterName|CounterValue|Computer|Category|SubCategory|Id|Message|
@@ -286,14 +378,18 @@ tableName
 |2019-01-01 12:01:00.000|28|
 
 ## `distinct` - Generates a list of de-duplicated (de-duped) values
+
 - From the source data, this command outputs a new table containing only one row for each unique combination of values found based on the column names specified.
 - The more distinct (unique) combinations there are, the longer the query will take to run.  So specifying more columns increases the query run time.
+
 ### Example
+
 **Description**
 
 From the Event table, generate a list of each unique combination of Computer and EventLevelName, then return only 4 of those at random:
 
 **Query**
+
 ```
 Event
 | distinct Computer, EventLevelName
@@ -310,13 +406,17 @@ Event
 |SupportVM.orgname.local|Warning|
 
 ## `top` - Returns the top rows based on the values found within a column
+
 - Though this is a form of filter, you may want to run other filters first because the "top" operator has to first sort all of the records fed into it before it filters them down.
+
 ### Example
+
 **Description**
 
 Returns the top 20 rows based on sorting on the TimeGenerated column descending (from most recent to least).  Therefore, this example query would return the 20 most recent entries.
 
 **Query**
+
 ```
 TableName
 | top 20 by TimeGenerated desc
@@ -325,6 +425,7 @@ TableName
 ## `extend` - Extends the output to include a new column (property) and assigns it a friendly name
 
 ### Example
+
 Here we take the top 4 records by time generated from the SecurityEvent table and we create a new "EventCode" column and use the substring function to get part of the Activity property from each:
 ```
 SecurityEvent
@@ -332,6 +433,7 @@ SecurityEvent
 | extend EventCode=substring(Activity, 0, 4)
 | project TimeGenerated, EventCode, Account, AccountType, Computer
 ```
+
 **Example Output**
 
 |TimeGenerated [Local Time]|EventCode|Account|AccountType|Computer|
@@ -344,11 +446,14 @@ SecurityEvent
 <hr>
 
 ## `take` - Limits the number of records returned, chosen <u>at random</u>
+
 - The take operator should be used the first time you run a new query:
   - To limit the possible results
   - To confirm your query works correctly
   - To limit the amount of data that needs to be handled
+
 ### Example
+
 Search all rows in the Event table for values that end with ".com", but return only 100 of them, chosen at random:
 ```
 search in (Event) "*.com"
@@ -357,28 +462,37 @@ search in (Event) "*.com"
 <hr>
 
 ## `sort` - Sorts the output
+
 - Sorting is performed based on the values found in one or more columns.
+
 ### Example
+
 Returns records from the Event table and sorts the output by the time they were generated, in descending order (i.e. starting with the most recent), and placing those without a "TimeGenerated" value last:
+
 ```
 Event
 | sort by TimeGenerated desc nulls last
 ```
+
 <hr>
 
 ## `summarize` - Summarizes the returned records
+
 - Summarizes based on the values found in one or more columns.
 
 ### Example 1
+
 **Description**
 
 Summarize the AzureActivity table by providing the maximum (latest/most recent) value for TimeGenerated for each value of OperationName.  In other words, this returns the last date and time that each operation type (by name) occurred in the source data.
 
 **Query**
+
 ```
 AzureActivity
 | summarize max(TimeGenerated) by OperationName
 ```
+
 **Example Output**
 
 |OperationName|max_TimeGenerated [Local Time]|
@@ -390,11 +504,13 @@ AzureActivity
 |Microsoft.Compute/snapshots/beginGetAccess/action|12/2/2019, 12:49:48.578 PM|
 
 ### Example 2
+
 **Description**
 
 Filter the Perf table by the values in three different columns, and then summarize by the average of the values found in the CounterValue column, as grouped into 1-hour-long periods based on the time they were generated. (e.g. 6 to 6:59 am, 7 to 7:59 am, etc.)
 
 **Query**
+
 ```
 Perf
 | where TimeGenerated > ago(7d)
@@ -402,6 +518,7 @@ Perf
 | where CounterName == "CounterName"
 | summarize avg(CounterValue) by bin(TimeGenerated, 1h)
 ```
+
 **Example Output**
 
 |TimeGenerated [Local Time]|avg_CounterValue|
@@ -412,52 +529,75 @@ Perf
 |12/3/2019, 1:00:00.000 PM|6,243.208|<hr>
 
 ## `render` - Formats the output as a chart
+
 - Types include barchart, piechart, timechart, areachart, and scatterchart
 
 ### Example 1
+
 Takes data from the Perf table, filters by the values in two columns, summarizes the output by the average of the values in the CounterValue column for each 1-minute grouping of times found in the TimeGenerated column (renaming the resulting column "AggregatedValue"), and renders a time chart:
+
 ```
 Perf
 | where ( CounterName == "% Processor Time" ) and ( InstanceName == "_Total" )
 | summarize AggregatedValue = avg(CounterValue) by bin(TimeGenerated, 1m), Computer
 | render timechart
 ```
+
 <hr>
 
 ## `count` - Returns a raw count of found records.
 
 ### Example
+
 **Description**
+
 Returns all rows in the Event table that contain "win" in the value of any columns, then returns a count of rows (records) found.
+
 **Query**
+
 ```
 search in (Event) "win" | count
 ```
+
 **Example Output**
 
 |Count|
 |:---|
 |69,113|
+
 <hr>
 
 # Scalar Operators
+
 ## DateTime and TimeSpan Operators
-### **now()** - Returns the current datetime
+
+### `now()` - Returns the current datetime
+
 Example:  `AzureActivity | where ExpirationTime < now()`
 - Returns all rows where the ExpirationTime has already passed.
-### **ago()** - Returns a datetime in the past or future relative to now
+
+### `ago()` - Returns a datetime in the past or future relative to now
+
 Example:  `AzureActivity | where TimeGenerated >= ago(7d)`
 - Returns all rows where TimeGenerated is greater than or equal to (equal to or after) 1 week before "now".
-### **between** - Specifies a range of datetimes
+
+### `between` - Specifies a range of datetimes
+
 Example:  `AzureActivity | where TimeGenerated between (ago(7d) .. ago(2d))`
 - Returns all rows where TimeGenerated is between 7 and 2 days ago.
-### **startof...()**
+
+### `startof...()`
+
 Example:  `AzureActivity | where TimeGenerated >= startofday(now())`
 - Returns all records that were generated today.
-### **endof...()**
+
+### `endof...()`
+
 Example:  `AzureActivity | where TimeGenerated > endofday(datetime(2020-01-01))`
 - Returns all records that were generated after the end of the day on January 1, 2020.
-### **datetime, timespan, and numeric values**
+
+### `datetime`, `timespan`, and `numeric values`
+
 Example:  `AzureActivity | project TimeGenerated`
 - Returns the TimeGenerated column, which contains values of type <u>datetime</u>.
 
@@ -467,9 +607,11 @@ Example:  `AzureActivity | extend HowLongAgo = (now() - TimeGenerated)`
 Example:  `AzureActivity | extend HowLongAgoInHours = ((now() - TimeGenerated)/1h)`
 - Adds a column with a numeric (real) value of how long ago an event was generated, in number of hours.
 
-### **format_datetime** and **format_timespan**
+### `format_datetime` and `format_timespan`
+
 Example:  `AzureActivity | extend ReadableTime=format_datetime(TimeGenerated, "y-M-d")`
-- Adds a new column named "ReadableTime" that displays the same value as is found in the Time Generated column, but formatted to show only the year, month, and day separated by hyphens.  
+- Adds a new column named "ReadableTime" that displays the same value as is found in the Time Generated column, but formatted to show only the year, month, and day separated by hyphens.
+
 #### Example
 
 **Description**
@@ -521,7 +663,8 @@ The list of available characters to set the format is as follows:
 |HH:mm:ss.ffff|21:35:00.0000|
 |/ - : , . _ [ ] and space|Allowable separators|
 
-### **datetime_part**
+### `datetime_part`
+
 Example:  `TableName | project CounterName, CounterValue, Year=datetime_part("year", TimeGenerated)`
 - Returns part of a datetime, such as a year, as a numeric value.
 - Valid values for the first argument are:
@@ -539,8 +682,11 @@ Example:  `TableName | project CounterName, CounterValue, Year=datetime_part("ye
   - nanosecond
 
 ## String Operators
-### **extract** - Extract part of a string based on a regex match
+
+### `extract` - Extract part of a string based on a regex match
+
 Example:
+
 ``` c
 AADAuditLogs_CL
 | where TimeGenerated >= ago(365d)
@@ -549,6 +695,7 @@ AADAuditLogs_CL
 | project TimeGenerated, activityDateTime_t, activityDisplayName_s, FinalName
 | sort by TimeGenerated desc
 ```
+
 - Creates a new column named "FinalName", and sets its value to whatever is matched in the part of the RegEx argument that's contained within the parenthesis.  In this example all letters, numbers, and hyphens between "displayName" and ";"
 - The second argument, an integer, determines how extract() functions.  If a 0 is specified, extract will return the entire match.  If a 1 or higher value is specified, extract() will return the first, second, etc. capture group (indicated with parenthesis "()") if there is more than one.
 
@@ -559,9 +706,10 @@ AADAuditLogs_CL
 |11/30/2019, 10:42:16.466 PM|11/30/2019, 9:41:11.462 PM|Remove eligible member from role|MS-PIM-Fairfax|
 |11/30/2019, 10:42:16.146 PM|11/30/2019, 9:41:12.119 PM|Add member to role|MS-PIM-Fairfax|
 
-### **parse** - Parses a string into separate strings in new columns
+### `parse` - Parses a string into separate strings in new columns
 
 Example:
+
 ``` c
 //Creates two new columns, "myEventCode" and "myEventMessage" and sets their values to the text found after "Event code: " and after " Event message: " respectively, as obtained from the PropertyName column.
 TableName
@@ -575,14 +723,11 @@ TableName
 |:---|:---|:---|
 |Event code: 2789 Event message: File not found|2789|File not found|
 
-### **todynamic()** / **parse_json()** / **toobject()** / **tostring()**
+### `todynamic()` / `parse_json()` / `toobject()` / `tostring()`
 
-The `todynamic()` and `parse_json()` functions convert a JSON-formatted string into a dynamic data type.  If 
+The `todynamic()` and `parse_json()` functions convert a JSON-formatted string into a dynamic data type.
 
-
-
-
-### **split**
+### `split`
 
 ``` c
 // Creates a new column which contains an array of values derived from a string found in the reference column, split by a specified character.  For example "server.orgname.us" split on the "." character would result in an array of three strings:  "server", "orgname", and "us".
@@ -596,6 +741,7 @@ TableName | extend SplitOutput = split(Path, "\\")
 
 
 ### Miscellaneous String Operators
+
 Examples:
 
 |Example Query|Description|
@@ -649,7 +795,8 @@ Examples:
 
 Note:  LHS and RHS refer to "left-hand side" and "right-hand side", respectively.
 
-### **strcat**
+### `strcat`
+
 Example:  `TableName | extend CombinedString = strcat(Device, " - ", CounterName, " - ", CounterValue)`
 - Creates a new column named "CombinedString" that includes the values from three existing columns, separated by spaces and hyphens.
 
@@ -662,7 +809,8 @@ Example:  `TableName | extend CombinedString = strcat(Device, " - ", CounterName
 
 ## Other
 
-### **sort** - Sort by a column's values
+### `sort` - Sort by a column's values
+
 Example:  `AzureActivity | project SubscriptionId, TimeGenerated | sort by SubscriptionId, TimeGenerated`
 - Sorts the rows of the output table based on the values found in one or more columns.  When multiple columns are specified, the highest priority is the one to the left, and the lowest to the right.
 
@@ -674,21 +822,25 @@ Example:  `AzureActivity | project SubscriptionId, TimeGenerated | sort by Subsc
 |11/31/2019, 7:15:28.546 PM|a1234567-8901-234b-56c7-d89e0f12a345|
 |11/30/2019, 10:42:16.466 PM|b2345678-9012-345c-67d8-e90f1a23b456|
 
-### **iif**
+### `iif`
+
 Example:  `TableName | where CounterName == "% Free Space" | extend FreeState = iif( CounterValue < 50, "You have issues!", "You're good to go." )`
 - Returns one value if a statement evaluates "true" and a different value if it evaluates "false".  Same as the if/then/else statement in other languages.
 - Output needs to be of the same type (datetime, numeric, string) in both cases.
 
-### **case**
+### `case`
+
 Example:  `TableName | extend FreeLevel = case( CounterValue < 10, "Critical", CounterValue < 30, "Caution", CounterValue < 50, "Informational", "All is okay." )`
 - Returns a value based on multiple evaluation statements, based on the first true statement encountered.  Same as the Select Case command from other languages.
 - Output needs to be of the same type (datetime, numeric, string) in all cases.
 
-### **isempty** and **isnull**
+### `isempty` and `isnull`
+
 Example:  `TableName | where isempty( InstanceName ) | count`
 - Returns "true" if a value is empty or null, respectively.
 
-### **print**
+### `print`
+
 Examples:
 
 `print now()`
@@ -767,6 +919,7 @@ a | join kind=inner (b) on Col1
 ```
 
 **Base types**
+
 - inner - Matches only
 - outer - Matches and non-matches
 - anti - Non-matches only
@@ -905,9 +1058,6 @@ Alternative to using `countif` that leaves out "0" counts:
 Event | summarize dcount(EventID, 0) by Computer
 ```
 
-
-
-
 ## `dcountif()`
 
 ``` c
@@ -932,7 +1082,6 @@ Event | summarize dcountif( EventID, EventID in (1000, 1005, 1021, 2008), 0) by 
 // Returns only the columns specified, with one row for each distinct combination of values in those columns.
 Perf | distinct Computer,CounterName
 ```
-
 
 ## `makeset()` and `makelist()`
 

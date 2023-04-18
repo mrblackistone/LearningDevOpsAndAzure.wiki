@@ -309,7 +309,7 @@ key1: |
 ```
 
 </td>
-    <td>Multi-line string scalars are denoted by typing a pipe "|" and then a newline, indenting each line.</td>
+    <td>Multi-line string scalars (block scalars) are denoted by typing a pipe "|" and then a newline, indenting each line.</td>
   </tr>
     <tr valign="top">
     <td>
@@ -330,7 +330,7 @@ key1: |
 ```
 
 </td>
-    <td>The opposite of the block scalar pipe (|) is the folded scalar greater-than (>), which allows you to break a single string out into multiple lines, but where the newline characters will be ignored when compiled, converting the block back into a single line string.</td>
+    <td>The opposite of the block scalar pipe (|) is the folded scalar greater-than (>), which allows you to break a single string out into multiple lines, but where the newline characters will be ignored when compiled, converting the block back into a single line string.  If you add a hyphen (-) after the greater-than sign (e.g., >-) then the final line feed will be removed as well.  Make sure each line has the same indentation.</td>
   </tr>
   <tr valign="top">
     <td></td>

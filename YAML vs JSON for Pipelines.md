@@ -442,6 +442,7 @@ objectWithNesting:            # Block Mapping
   nestedInt: 9                # Mapping
   nestedFloat: 9.9            # Mapping
 
+
 # Separate line and indented needed for multiple mappings:
 arrayOfObjects:               # Block Sequence
     -                         # Node: Block Mapping

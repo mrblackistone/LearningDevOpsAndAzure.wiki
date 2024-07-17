@@ -28,6 +28,13 @@
     - [Flatten Function](#flatten-function)
     - [Reduce Function](#reduce-function)
 - [Operators](#operators)
+    - [Accessor](#accessor)
+    - [Comparison](#comparison)
+    - [Logical](#logical)
+    - [Null-forgiving](#null-forgiving)
+    - [Numeric](#numeric)
+    - [Safe-dereference](#safe-dereference)
+    - [Spread](#spread)
 - [Scopes](#scopes)
     - [Tenant Level](#tenant-level)
     - [Management Group Level](#management-group-level)
@@ -694,17 +701,74 @@ Below is a summary table of all current operators, followed by more detailed des
 | + | Add                                  | Numeric | `var newPools = pools + toAdd` |
 | - | Subtract                             | Numeric | `var newPools = pools - toRemove` |
 | - | Unary minus                          | Numeric | `var toRemove = -throttleDownStep` |
-| ? |  | Safe-dereference | `resource.properties.?property`<br>`resource.properties.property[?'index']` |
-|...|| Spread ||
-|||||
-|||||
-|||||
+| ? | Safe-dereference            | Safe-dereference | `resource.properties.?enableVmProtection`<br>`resource.properties.subnets[?0].?properties.?natGateway` |
+|...| Spread                               | Spread  | `var obj2 = { key2: 'value2', ...obj1 }`<br>`var arr2 = [15, 7, 28, ...arr1, 66, 12]` |
+
+## Accessor
+
+## Comparison
 
 Comparison operators are the same as most scripting/programming languages, for instance:  `>`, `<`, `>=`, `<=`, `==`, and `!=`.  Bicep also has `=~` for "case-insensitive equals" and `!~` for "case-insensitive not-equals".
 
-In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access a nested resource from outside the parent resource.
+```bicep
+var1 = 5
+var2 = 6
+var3 = var1 < var2 // Value of this variable will be boolean 'true'
+```
+
+## Logical
 
 Common logical operators are AND `&&`, OR `||`, and NOT `!`.
+
+```bicep
+var var1 = 5
+var var2 = 5
+var var3 = var1 == 5 && var2 == 5 // The value of var3 will be boolean 'true' because both expressions are true.
+var var4 = var1 == 5 || var2 == 5 // The value of var4 will be boolean 'true' because at least one expression is true.
+var var5 = !(var1 == 5 || var2 == 5) // The value of var5 will be boolean 'false' because it reverses the boolean value returned by the expression.
+```
+
+Others include coalesce `??` and the conditional expression `? :`
+
+Coalesce returns the first non-null value from a sequence of two or more expressions, evaluated from left to right
+
+```bicep
+var expression1 = null
+var expression2 = 42
+var expression3 = 12
+var var1 = expression1 ?? expression2
+// var1 will be set to the same value as variable "expression2", because variable "expression1" returned null, and because expression 2 was non-null and to the left of expression 3.  Otherwise it would have been set to the value of "expression1", if it had a value, or to "expression3" if both 1 and 2 were null.
+```
+
+A Conditional Expression evaluates if an expression is true, returning one value if it is, and another if it is not.
+
+```bicep
+var isThisTrue = false
+var ifSoSetVar1ToThisValue = 'It was true'
+ifNotSetVar1ToThisValue = 'It was false'
+var var1 = isThisTrue ? ifSoSetVar1ToThisValue : ifNotSetVar1ToThisValue
+// var1's value will be set to the string "It was false"
+```
+
+## Null-forgiving
+
+
+
+## Numeric
+
+
+
+## Safe-dereference
+
+
+
+## Spread
+
+
+
+In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access a nested resource from outside the parent resource.
+
+
 
 Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
 

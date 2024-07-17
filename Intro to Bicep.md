@@ -4,34 +4,38 @@
 
 - [Table of Contents](#table-of-contents)
 - [Introduction](#introduction)
-  - [Value Types](#value-types)
-  - [Syntax](#syntax)
-  - [Symbolic Names](#symbolic-names)
+    - [Value Types](#value-types)
+    - [Syntax](#syntax)
+    - [Symbolic Names](#symbolic-names)
 - [Parameters](#parameters)
 - [Variables](#variables)
 - [Resources](#resources)
-  - [Defining Resources](#defining-resources)
-  - [Referencing Existing Resources](#referencing-existing-resources)
-  - [Conditional and Iterative Resource Deployments](#conditional-and-iterative-resource-deployments)
+    - [Defining Resources](#defining-resources)
+    - [Referencing Existing Resources](#referencing-existing-resources)
+    - [Conditional and Iterative Resource Deployments](#conditional-and-iterative-resource-deployments)
 - [Functions](#functions)
-  - [Tenant Function](#tenant-function)
-  - [Subscription Function](#subscription-function)
-  - [ResourceGroup Function](#resourcegroup-function)
-  - [Union Function](#union-function)
-  - [ResourceID Function](#resourceid-function)
-  - [Concat Function](#concat-function)
-  - [Split Function](#split-function)
-  - [Items Function](#items-function)
-  - [JSON Function](#json-function)
+    - [Tenant Function](#tenant-function)
+    - [Subscription Function](#subscription-function)
+    - [ResourceGroup Function](#resourcegroup-function)
+    - [Union Function](#union-function)
+    - [ResourceID Function](#resourceid-function)
+    - [Concat Function](#concat-function)
+    - [Split Function](#split-function)
+    - [Items Function](#items-function)
+    - [JSON Function](#json-function)
+    - [Map Fuction](#map-fuction)
+    - [Filter Function](#filter-function)
+    - [Flatten Function](#flatten-function)
+    - [Reduce Function](#reduce-function)
 - [Operators](#operators)
 - [Scopes](#scopes)
-  - [Tenant Level](#tenant-level)
-  - [Management Group Level](#management-group-level)
-  - [Subscription Level](#subscription-level)
+    - [Tenant Level](#tenant-level)
+    - [Management Group Level](#management-group-level)
+    - [Subscription Level](#subscription-level)
 - [Modules](#modules)
 - [Outputs and Troubleshooting](#outputs-and-troubleshooting)
 - [Appendix](#appendix)
-  - [Sample Template](#sample-template)
+    - [Sample Template](#sample-template)
 
 <!-- /TOC -->
 
@@ -130,6 +134,12 @@ Symbolic names are used to reference each item within the template.  Some exampl
 - A variable's value that references the value of a parameter.
 - A resource's dependsOn statement referencing the symbolic name of another resource.
 - A property of a resource that uses a value from parameters or variables.
+
+Symbolic names provide access to properties, for example: `_resourceSymbolicName.properties.propertyName` or `_resourceSymbolicName.tags['Environment']`
+
+Since it's possible to reference a property that may not exist or may have a null value, you can implement "call safety" through the use of a nullable by placing a question mark in front of the property's name:  `_myResourceSymbolicName.tags.?Environment`
+
+You can also stack nullables, in cases where both the property and its parent property(ies) may not exist:  `_myResourceSymbolicName.properties.?parent.?child`
 
 &nbsp;  
 
@@ -634,11 +644,61 @@ resource AVDSessionHosts 'Microsoft.Compute/virtualMachines@2022-03-01' = [for i
 
 ```
 
+## Map Fuction
+
+TODO
+
+## Filter Function
+
+TODO
+
+## Flatten Function
+
+TODO
+
+## Reduce Function
+
+TODO
+
 &nbsp;  
 
 # Operators
 
 Bicep operators are covered in depth at this link:  https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/operators
+
+Below is a summary table of all current operators, followed by more detailed descriptions.
+
+| Operator | Name                          | Type           | Example(s) |
+|:--------:|-------------------------------|----------------|------------|
+| []       | Index                         | Accessor       | `arrayName[0]`<br>`objectName['keyName']` |
+| .        | Function<br>getSecret() and list*() only | Accessor | `keyVaultSymbolicName.getSecret('secretName')`<br>`resourceSymbolicName.list()`<br>`resourceSymbolicName.listKeys()`<br>`resourceSymbolicName.listKeyVault()`<br>`resourceSymbolicName.listSecrets()` |
+| ::       | Nested Resource               | Accessor       | `parentResourceSymbolicName::childResourceSymbolicName` |
+| .        | Property                      | Accessor       | `resourceSymbolicName.properties.parent.child`<br>`resourceSymbolicName.tags['Environment']` |
+| >=       | Greater than or equal to      | Comparison     | `a >= b`   |
+| >        | Greater than                  | Comparison     | `a > b`    |
+| <=       | Less than or equal to         | Comparison     | `a <= b`   |
+| <        | Less than                     | Comparison     | `a < b`    |
+| ==       | Equal to                      | Comparison     | `a == b`   |
+| !=       | Not equal to                  | Comparison     | `a != b`   |
+| =~       | Case-insensitive equal to     | Comparison     | `a =~ b`   |
+| !~       | Case-insensitive not equal to | Comparison     | `a !~ b`   |
+| &&       | And                           | Logical        | `a && b`   |
+| \|\|     | Or                            | Logical        | `a \|\| b` |
+| !        | Not                           | Logical        | `!a`       |
+| ??       | Coalesce                      | Logical        | `a ?? b`   |
+| ? :      | Conditional expression        | Logical        | `isThisTrue ? ifSo : ifNot` |
+| !        | Unary Postfix                 | Null-forgiving | `first(filter(paramInput, ref => ref.poolSize > 1))!` |
+| * | Multiply                             | Numeric | `var nodes = poolSize * pools` |
+| / | Divide                               | Numeric | `var poolSize = nodes / pools` |
+| % | Modulo                               | Numeric | `var excessNodes = nodes % poolSize` |
+| + | Add                                  | Numeric | `var newPools = pools + toAdd` |
+| - | Subtract                             | Numeric | `var newPools = pools - toRemove` |
+| - | Unary minus                          | Numeric | `var toRemove = -throttleDownStep` |
+| ? |  | Safe-dereference | `resource.properties.?property`<br>`resource.properties.property[?'index']` |
+|...|| Spread ||
+|||||
+|||||
+|||||
 
 Comparison operators are the same as most scripting/programming languages, for instance:  `>`, `<`, `>=`, `<=`, `==`, and `!=`.  Bicep also has `=~` for "case-insensitive equals" and `!~` for "case-insensitive not-equals".
 
@@ -647,6 +707,10 @@ In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access
 Common logical operators are AND `&&`, OR `||`, and NOT `!`.
 
 Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
+
+Coalesce is denoted with:  `??`
+
+A conditional expression (ternary) is denoted with:  `? :`
 
 &nbsp;  
 

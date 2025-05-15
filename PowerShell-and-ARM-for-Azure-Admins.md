@@ -863,6 +863,24 @@ Resource Group Name
 
 - `[ValidatePattern("^[\w.()-]{0,89}[\w()-]$")]`
 
+Storage Account Name
+
+- **Rules**: 3-24 characters, only lower-case letters and numbers.
+
+- `[ValidatePattern("^[a-z0-9]{3,24}$")]`
+ 
+Storage Account Container Name
+
+- **Rules**: 3-63 characters, starting and ending with a letter or number, and containing any of these
+    plus single hyphens (no multiple hyphens).
+
+- `[ValidatePattern("^[a-z0-9](?!.*--)[a-z0-9-]{1,61}[a-z0-9]$")]`
+
+NOTE:  This uses a negative lookahead, like so: (?!.*--)
+- (?!) – This is the syntax for a negative lookahead.
+- .* – This means "any sequence of characters." It's a wildcard, allowing the lookahead to scan the entire string.
+- -- – This is the forbidden pattern. If -- is found anywhere in the string, the regex fails to match.
+ 
 Subnet Name
 
 - **Rules**: 1-80 characters, beginning with a letter or number,

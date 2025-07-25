@@ -4,45 +4,51 @@
 
 - [Table of Contents](#table-of-contents)
 - [Introduction](#introduction)
-    - [Value Types](#value-types)
-    - [Syntax](#syntax)
-    - [Symbolic Names](#symbolic-names)
+  - [Value Types](#value-types)
+  - [User-Defined Data Types](#user-defined-data-types)
+  - [Syntax](#syntax)
+  - [Symbolic Names](#symbolic-names)
 - [Parameters](#parameters)
 - [Variables](#variables)
 - [Resources](#resources)
-    - [Defining Resources](#defining-resources)
-    - [Referencing Existing Resources](#referencing-existing-resources)
-    - [Conditional and Iterative Resource Deployments](#conditional-and-iterative-resource-deployments)
+  - [Defining Resources](#defining-resources)
+  - [Referencing Existing Resources](#referencing-existing-resources)
+  - [Conditional and Iterative Resource Deployments](#conditional-and-iterative-resource-deployments)
 - [Functions](#functions)
-    - [Tenant Function](#tenant-function)
-    - [Subscription Function](#subscription-function)
-    - [ResourceGroup Function](#resourcegroup-function)
-    - [Union Function](#union-function)
-    - [ResourceID Function](#resourceid-function)
-    - [Concat Function](#concat-function)
-    - [Split Function](#split-function)
-    - [Items Function](#items-function)
-    - [JSON Function](#json-function)
-    - [Map Fuction](#map-fuction)
-    - [Filter Function](#filter-function)
-    - [Flatten Function](#flatten-function)
-    - [Reduce Function](#reduce-function)
+  - [Tenant Function](#tenant-function)
+  - [Subscription Function](#subscription-function)
+  - [ResourceGroup Function](#resourcegroup-function)
+  - [Union Function](#union-function)
+  - [ResourceID Function](#resourceid-function)
+  - [Concat Function](#concat-function)
+  - [Split Function](#split-function)
+  - [Items Function](#items-function)
+  - [JSON Function](#json-function)
+  - [Map Fuction](#map-fuction)
+  - [Filter Function](#filter-function)
+  - [Flatten Function](#flatten-function)
+  - [Reduce Function](#reduce-function)
 - [Operators](#operators)
-    - [Accessor](#accessor)
-    - [Comparison](#comparison)
-    - [Logical](#logical)
-    - [Null-forgiving](#null-forgiving)
-    - [Numeric](#numeric)
-    - [Safe-dereference](#safe-dereference)
-    - [Spread](#spread)
+  - [Accessor](#accessor)
+  - [Comparison](#comparison)
+  - [Logical](#logical)
+  - [Null-forgiving](#null-forgiving)
+  - [Numeric](#numeric)
+  - [Safe-dereference](#safe-dereference)
+  - [Spread](#spread)
+  - [Coalesce is denoted with:  `??`](#coalesce-is-denoted-with--)
+  - [Conditional Expression (Ternary)](#conditional-expression-ternary)
+  - [Other](#other)
 - [Scopes](#scopes)
-    - [Tenant Level](#tenant-level)
-    - [Management Group Level](#management-group-level)
-    - [Subscription Level](#subscription-level)
+  - [Tenant Level](#tenant-level)
+  - [Management Group Level](#management-group-level)
+  - [Subscription Level](#subscription-level)
 - [Modules](#modules)
 - [Outputs and Troubleshooting](#outputs-and-troubleshooting)
+  - [Error Handling](#error-handling)
+  - [Outputs](#outputs)
 - [Appendix](#appendix)
-    - [Sample Template](#sample-template)
+  - [Sample Template](#sample-template)
 
 <!-- /TOC -->
 
@@ -102,6 +108,34 @@ var AnArray = [
   true
   resourceGroup().name
 ]
+```
+
+## User-Defined Data Types
+
+Types let you define custom value types.  For instance, parameters accept strings, objects, bools, etc. natively.  But by defining types, you can construct what inputs to those parameters look like.  
+Types allow you to define expected properties, the number of properties allowed, allowed values, etc.
+
+
+```bicep
+param location string = resourceGroup().location
+
+type storageAccountSkuType = 'Standard_LRS' | 'Standard_GRS'
+
+type storageAccountConfigType = {
+  name: string
+  sku: storageAccountSkuType
+}
+
+param storageAccountConfig storageAccountConfigType
+
+resource storageAccount 'Microsoft.Storage/storageAccounts@2023-04-01' = {
+  name: storageAccountConfig.name
+  location: location
+  sku: {
+    name: storageAccountConfig.sku
+  }
+  kind: 'StorageV2'
+}
 ```
 
 &nbsp;  
@@ -752,29 +786,97 @@ var var1 = isThisTrue ? ifSoSetVar1ToThisValue : ifNotSetVar1ToThisValue
 
 ## Null-forgiving
 
+In some circumstances, you will get an error like `Expected a value of type "string" but the provided value is of type "null | string".`
 
+To resolve this, you can append the null-forgiving operator "!" to the end of the expression representing the value.
+
+Example:  
+```bicep
+param inputString string
+
+output outString string = first(skip(split(inputString, '/'), 1))!
+```
 
 ## Numeric
 
-
+Numeric operators operate on number values, such as integers.  These are well understood across languages, so I will not go into detail how they work here.
 
 ## Safe-dereference
 
+The safe-dereference operator helps to prevent errors that can occur when attempting to access properties or elements without proper knowledge of their existence or value.
 
+It can take the following forms:  
+<base>.?<property>  
+<base>[?<index>]  
+
+The safe-dereference operators are short-circuiting. That is, if one operation in a chain of conditional member or element access operations returns null, the rest of the chain doesn't execute. In the following example, .?name isn't evaluated if storageAccountsettings[?i] evaluates to null:  
+
+```bicep
+param storageAccountSettings array = []
+param storageCount int
+param location string = resourceGroup().location
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-04-01' = [for i in range(0, storageCount): {
+  name: storageAccountSettings[?i].?name ?? 'defaultname'
+  location: storageAccountSettings[?i].?location ?? location
+  kind: storageAccountSettings[?i].?kind ?? 'StorageV2'
+  sku: {
+    name: storageAccountSettings[?i].?sku ?? 'Standard_GRS'
+  }
+}]
+```
 
 ## Spread
 
+The spread operator is used to copy properties from one object to another or to merge arrays and objects in a concise and readable way.
 
+The following example shows the spread operator used in an object:  
+```bicep
+var objA = { color: 'white' }
+output objB object = { shape: 'circle', ...objA }
+```
 
-In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access a nested resource from outside the parent resource.
+| Name	| Type	 | Value                               |
+|-------|--------|-------------------------------------|
+| objB	| object | { shape: 'circle', color: 'white' } |
 
-
-
-Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
+## Coalesce is denoted with:  `??`
 
 Coalesce is denoted with:  `??`
 
+```bicep
+
+```
+
+## Conditional Expression (Ternary)
+
 A conditional expression (ternary) is denoted with:  `? :`
+
+- You can dynamically set values using a conditional expression (ternary) with the syntax "{evaluation} ? {value if true} ? {value if false}"
+   - One of the values can be "null", which is helpful when a property might have a value based on some criterion, but must contain a valid value if it does, and can't exist if it doesn't.
+   - Example: `networkSecurityGroup: !DeployNSG ? null : { id: _NSG.id }`
+   - Example: `networkSecurityGroup: DeployNSG ? { id: _NSG.id } : null`
+- You can also deploy or avoid deploying a resource (or module) based on a logical test using the syntax "resource (or module) '{resource provider/type@api version}' = (if {logical test}) {resource properties}"
+- You can use the coalesce operator "??" to return the first non-null value.
+
+> Note: In the two examples above, both do the same thing, but the second one is easier to understand and should typically be used.
+
+```bicep
+// Here you can see logic that creates an object as the value if a variable isn't empty but leaves the value null otherwise.  You can split the expression across lines to make it easier to read.
+
+extendedLocation: !empty(extendedLocation)
+  ? {
+      name: extendedLocation
+    }
+  : null
+```
+
+## Other
+
+In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access a nested resource from outside the parent resource.
+
+Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
+
 
 &nbsp;  
 
@@ -860,6 +962,33 @@ Reference:  https://docs.microsoft.com/en-us/azure/azure-resource-manager/Bicep/
 &nbsp;  
 
 # Outputs and Troubleshooting
+
+## Error Handling
+
+- In Bicep, you can use #disable-next-line to suppress linter warnings/errors that may prevent deployment.
+- You can specify an individual error by ID or name.
+- You should include a comment on the same line describing why the warning/error is being suppressed.
+
+Examples:  
+```bicep
+#disable-next-line BCP321 //Resource type is a valid key in the object
+resourceTypeMapping[first(config.privateLinkTypes)],
+
+
+#disable-next-line BCP053 //Property could be added to var in the future
+EnableAutomaticUpgrade: extensionAntiMalwareConfig.?enableAutomaticUpgrade ?? false
+
+#disable-next-line use-resource-id-functions //The string resource Id of the storage account
+storageAccountId: diagnosticSetting.?storageAccountResourceId ?? null
+
+#disable-next-line no-unused-params // used in the deployment name
+param CurrentTime string = utcNow('yyyyMMdd-HHmmss')
+
+#disable-next-line BCP089 //Additional properties may be defined by the user.
+type customDscConfig = {...
+```
+
+## Outputs
 
 Get information about a management group:
 ```c

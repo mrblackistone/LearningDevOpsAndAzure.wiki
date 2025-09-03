@@ -29,12 +29,12 @@
   - [Flatten Function](#flatten-function)
   - [Reduce Function](#reduce-function)
 - [Operators](#operators)
-  - [Accessor](#accessor)
-  - [Comparison](#comparison)
-  - [Logical](#logical)
-  - [Null-forgiving](#null-forgiving)
-  - [Numeric](#numeric)
+  - [Accessor Operators](#accessor-operators)
+  - [Comparison Operators](#comparison-operators)
+  - [Logical Operators](#logical-operators)
+  - [Null-forgiving Operators](#null-forgiving-operators)
   - [Safe-dereference](#safe-dereference)
+  - [Safe-dereference](#safe-dereference-1)
   - [Spread](#spread)
   - [Coalesce is denoted with:  `??`](#coalesce-is-denoted-with--)
   - [Conditional Expression (Ternary)](#conditional-expression-ternary)
@@ -712,9 +712,9 @@ Below is a summary table of all current operators, followed by more detailed des
 | Operator | Name                          | Type           | Example(s) |
 |:--------:|-------------------------------|----------------|------------|
 | []       | Index                         | Accessor       | `arrayName[0]`<br>`objectName['keyName']` |
-| .        | Function<br>getSecret() and list*() only | Accessor | `keyVaultSymbolicName.getSecret('secretName')`<br>`resourceSymbolicName.list()`<br>`resourceSymbolicName.listKeys()`<br>`resourceSymbolicName.listKeyVault()`<br>`resourceSymbolicName.listSecrets()` |
-| ::       | Nested Resource               | Accessor       | `parentResourceSymbolicName::childResourceSymbolicName` |
 | .        | Property                      | Accessor       | `resourceSymbolicName.properties.parent.child`<br>`resourceSymbolicName.tags['Environment']` |
+| ::       | Nested Resource               | Accessor       | `parentResourceSymbolicName::childResourceSymbolicName` |
+| .        | Function<br>getSecret() and list*() only | Accessor | `keyVaultSymbolicName.getSecret('secretName')`<br>`resourceSymbolicName.list()`<br>`resourceSymbolicName.listKeys()`<br>`resourceSymbolicName.listKeyVault()`<br>`resourceSymbolicName.listSecrets()` |
 | >=       | Greater than or equal to      | Comparison     | `a >= b`   |
 | >        | Greater than                  | Comparison     | `a > b`    |
 | <=       | Less than or equal to         | Comparison     | `a <= b`   |
@@ -729,18 +729,75 @@ Below is a summary table of all current operators, followed by more detailed des
 | ??       | Coalesce                      | Logical        | `a ?? b`   |
 | ? :      | Conditional expression        | Logical        | `isThisTrue ? ifSo : ifNot` |
 | !        | Unary Postfix                 | Null-forgiving | `first(filter(paramInput, ref => ref.poolSize > 1))!` |
-| * | Multiply                             | Numeric | `var nodes = poolSize * pools` |
-| / | Divide                               | Numeric | `var poolSize = nodes / pools` |
-| % | Modulo                               | Numeric | `var excessNodes = nodes % poolSize` |
-| + | Add                                  | Numeric | `var newPools = pools + toAdd` |
-| - | Subtract                             | Numeric | `var newPools = pools - toRemove` |
-| - | Unary minus                          | Numeric | `var toRemove = -throttleDownStep` |
-| ? | Safe-dereference            | Safe-dereference | `resource.properties.?enableVmProtection`<br>`resource.properties.subnets[?0].?properties.?natGateway` |
-|...| Spread                               | Spread  | `var obj2 = { key2: 'value2', ...obj1 }`<br>`var arr2 = [15, 7, 28, ...arr1, 66, 12]` |
+| *        | Multiply                      | Numeric | `var nodes = poolSize * pools` |
+| /        | Divide                        | Numeric | `var poolSize = nodes / pools` |
+| %        | Modulo                        | Numeric | `var excessNodes = nodes % poolSize` |
+| +        | Add                           | Numeric | `var newPools = pools + toAdd` |
+| -        | Subtract                      | Numeric | `var newPools = pools - toRemove` |
+| -        | Unary minus                   | Numeric | `var toRemove = -throttleDownStep` |
+| ?        | Safe-dereference              | Safe-dereference | `resource.properties.?enableVmProtection`<br>`resource.properties.subnets[?0].?properties.?natGateway` |
+| ...      | Spread                        | Spread  | `var obj2 = { key2: 'value2', ...obj1 }`<br>`var arr2 = [15, 7, 28, ...arr1, 66, 12]` |
 
-## Accessor
+## Accessor Operators
 
-## Comparison
+**Index accessor** - This is used to reference values within an object or array.  For an object you reference the value of a key:value pair by its key.  For an array you reference values by their numeric index (location) within the array.
+
+Examples:
+
+- Object:  `objectName['keyName']`
+- Array: `arrayName[0]`
+
+**Property accessor** - This is used to reference values within an object by property names.  This can consist of several layers of properties, and can also include index accessors.
+
+Examples:
+
+```bicep
+// Single level:
+   // A resource:
+      symbolicName.location
+   // A variable of type "object":
+      objectVar.size
+   // A parameter of type "object":
+      ObjectParam.sku
+
+// Multiple levels:
+symbolicName.properties.displayName
+
+// Including index accessor(s):
+vnet.properties.subnets[0].name
+```
+
+**Function accessor** - The function accessor is only available for the getSecret() function and for the four list*() functions.
+
+Examples:
+
+```bicep
+keyVaultSymbolicName.getSecret('secretName')
+resourceSymbolicName.list()
+resourceSymbolicName.listKeys()
+resourceSymbolicName.listKeyVault()
+resourceSymbolicName.listSecrets()
+```
+
+**Nested resource accessor** - This is used to reference a nested (child) resource within a parent resource from outside of that parent.  Within the parent resource, you only have to use the nested resource's symbolic name.
+
+```bicep
+resource _parent 'Microsoft.ResourceProvider/parentResourceType@2024-01-01' = {
+  name: 'parent'
+  location: 'usgovvirginia'
+
+  resource _nested 'childResourceType' = {
+    name: 'nested'
+    properties: {
+      displayName: 'Nested child resource'
+    }
+  }
+}
+
+output nestedDisplayName string = _parent::_nested.properties.displayName //outputs the string "Nested child resource"
+```
+
+## Comparison Operators
 
 Comparison operators are the same as most scripting/programming languages, for instance:  `>`, `<`, `>=`, `<=`, `==`, and `!=`.  Bicep also has `=~` for "case-insensitive equals" and `!~` for "case-insensitive not-equals".
 
@@ -750,7 +807,7 @@ var2 = 6
 var3 = var1 < var2 // Value of this variable will be boolean 'true'
 ```
 
-## Logical
+## Logical Operators
 
 Common logical operators are AND `&&`, OR `||`, and NOT `!`.
 
@@ -784,7 +841,7 @@ var var1 = isThisTrue ? ifSoSetVar1ToThisValue : ifNotSetVar1ToThisValue
 // var1's value will be set to the string "It was false"
 ```
 
-## Null-forgiving
+## Null-forgiving Operators
 
 In some circumstances, you will get an error like `Expected a value of type "string" but the provided value is of type "null | string".`
 
@@ -796,8 +853,13 @@ param inputString string
 
 output outString string = first(skip(split(inputString, '/'), 1))!
 ```
+**Unary postfix** - This null-forgiving (or null-suppression) operator is used during compilation to suppress nullable warnings for the preceding expression.  It changes the assigned type of the expression from `null | <type>` to `<type>`.  To use it, place an exclamation point after the expression.
 
-## Numeric
+Example:
+
+```bicep
+first(filter(paramInput, ref => ref.poolSize > 1))!
+```
 
 Numeric operators operate on number values, such as integers.  These are well understood across languages, so I will not go into detail how they work here.
 
@@ -824,6 +886,35 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-04-01' = [for i in rang
     name: storageAccountSettings[?i].?sku ?? 'Standard_GRS'
   }
 }]
+## Numeric Operators
+
+- **Multiply** - Multiplies two integers.
+- **Divide** - Divides an integer by another.
+- **Modulo** - Returns the remainer of dividing an integer by another.
+- **Add** - Adds integers.
+- **Subtract** - Subtracts an integer from another.
+- **Unary minus** - Makes a positive value negative and vice versa.
+
+```bicep
+var nodes = poolSize * pools
+var poolSize = nodes / pools
+var excessNodes = nodes % poolSize
+var newPools = pools + toAdd
+var newPools = pools - throttleDownStep
+var toRemove = -throttleDownStep
+```
+
+## Safe-dereference
+
+The **safe-dereference** operator is used to avoid errors should a reference 
+
+```bicep
+// Single level:
+resource.properties.?enableVmProtection
+resource.properties[?'displayName']
+
+// Multiple levels:
+resource.properties.subnets[?0].?properties.?natGateway
 ```
 
 ## Spread

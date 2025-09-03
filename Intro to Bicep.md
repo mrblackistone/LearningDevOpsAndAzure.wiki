@@ -34,9 +34,8 @@
   - [Logical Operators](#logical-operators)
   - [Null-forgiving Operators](#null-forgiving-operators)
   - [Safe-dereference](#safe-dereference)
-  - [Safe-dereference](#safe-dereference-1)
   - [Spread](#spread)
-  - [Coalesce is denoted with:  `??`](#coalesce-is-denoted-with--)
+  - [Coalesce](#coalesce)
   - [Conditional Expression (Ternary)](#conditional-expression-ternary)
   - [Other](#other)
 - [Scopes](#scopes)
@@ -52,7 +51,7 @@
 
 <!-- /TOC -->
 
-&nbsp; 
+<div class="page"/>
 
 # Introduction
 
@@ -182,7 +181,7 @@ Since it's possible to reference a property that may not exist or may have a nul
 
 You can also stack nullables, in cases where both the property and its parent property(ies) may not exist:  `_myResourceSymbolicName.properties.?parent.?child`
 
-&nbsp;  
+<div class="page"/>
 
 # Parameters
 
@@ -229,7 +228,7 @@ param StringWithAllowedValues string = 'Standard_LRS'
 param IntegerWithMinimumAndMaximumAllowedValues
 ```
 
-&nbsp;  
+<div class="page"/>
 
 # Variables
 
@@ -250,7 +249,7 @@ var stringUsingExpressionInjection = 'some string plus ${uniqueString(resourceGr
 
 The syntax `${}` is used to embed functions or references to symbolic names within strings and replaces the need to use the concat() function for this purpose.  Functions are discussed later in this document.
 
-&nbsp;  
+<div class="page"/>
 
 # Resources
 
@@ -488,7 +487,7 @@ This will deploy NSGs with the following names because it iterates through all m
 Note:  The condition must be a symbolic name, comparison operation, or function that returns a boolean value.
 
 
-&nbsp;  
+<div class="page"/>
 
 # Functions
 
@@ -701,7 +700,7 @@ TODO
 
 TODO
 
-&nbsp;  
+<div class="page"/>
 
 # Operators
 
@@ -904,19 +903,6 @@ var newPools = pools - throttleDownStep
 var toRemove = -throttleDownStep
 ```
 
-## Safe-dereference
-
-The **safe-dereference** operator is used to avoid errors should a reference 
-
-```bicep
-// Single level:
-resource.properties.?enableVmProtection
-resource.properties[?'displayName']
-
-// Multiple levels:
-resource.properties.subnets[?0].?properties.?natGateway
-```
-
 ## Spread
 
 The spread operator is used to copy properties from one object to another or to merge arrays and objects in a concise and readable way.
@@ -931,13 +917,17 @@ output objB object = { shape: 'circle', ...objA }
 |-------|--------|-------------------------------------|
 | objB	| object | { shape: 'circle', color: 'white' } |
 
-## Coalesce is denoted with:  `??`
+## Coalesce
 
 Coalesce is denoted with:  `??`
 
-```bicep
+It returns the first non-null value returned by two or more expressions, as evaluated in order from left to right.
 
+```bicep
+kind: StorageInfo.?Kind ?? 'StorageV2'
 ```
+
+Coalesce is a great way to ensure some default value is populated if other expressions lack the required value, and to prioritize the authoritative source of a given value.
 
 ## Conditional Expression (Ternary)
 
@@ -969,7 +959,7 @@ In addition to standard accessors `[]` and `.`, Bicep also offers `::` to access
 Numeric operators are standard:  `*`, `/`, `+`, `-`, and `%`.
 
 
-&nbsp;  
+<div class="page"/>
 
 # Scopes
 
@@ -1020,7 +1010,7 @@ output newManagementGroup string = mgName
 
 At the subscription level, the following resource types are supported:  artifacts, blueprints, blueprintAssignments, versions (Blueprints), policyAssignments, policyDefinitions, policySetDefinitions, remediations, accessReviewScheduleDefinitions, accessReviewScheduleSettings, roleAssignments, roleAssignmentScheduleRequests, roleDefinitions, roleEligibilityScheduleRequests, roleManagementPolicyAssignments, deployments, resourceGroups, budgets, configurations - Advisor, lineOfCredit, locks, profile - Change Analysis, supportPlanTypes, tags, diagnosticSettings, logprofiles, advancedThreatProtectionSettings, alertsSuppressionRules, assessmentMetadata, assessments, autoProvisioningSettings, connectors, deviceSecurityGroups, ingestionSettings, pricings, securityContacts, settings, workspaceSettings, scopeAssignments, eventSubscriptions, and peerAsns.  If you aren't deploying any of these resource types, you probably do not need to deploy at this scope.
 
-&nbsp;  
+<div class="page"/>
 
 # Modules
 
@@ -1050,7 +1040,7 @@ Note the use of the `scope` property, which allows a called module to target a d
 
 Reference:  https://docs.microsoft.com/en-us/azure/azure-resource-manager/Bicep/modules
 
-&nbsp;  
+<div class="page"/>
 
 # Outputs and Troubleshooting
 
@@ -1107,7 +1097,7 @@ var tenantInfo = tenant()
 output tenantResult object = tenantInfo
 ```
 
-&nbsp;  
+<div class="page"/>
 
 # Appendix
 
